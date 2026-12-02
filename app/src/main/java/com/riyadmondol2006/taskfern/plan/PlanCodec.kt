@@ -55,6 +55,7 @@ data class PlanEvent(
     val lessonType: String? = null,
     val teacher: String? = null,
     val subgroup: String? = null,
+    val isActiveForUser: Boolean? = null,
 )
 
 object PlanCodec {

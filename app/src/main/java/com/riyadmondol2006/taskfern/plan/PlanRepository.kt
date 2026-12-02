@@ -3,6 +3,8 @@ package com.riyadmondol2006.taskfern.plan
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.first
 import com.riyadmondol2006.taskfern.university.UniversitySchedule
+import com.riyadmondol2006.taskfern.university.LessonSelection
+import com.riyadmondol2006.taskfern.university.isActiveFor
 import com.riyadmondol2006.taskfern.data.db.*
 import com.riyadmondol2006.taskfern.data.repo.DataEvents
 import java.time.Instant
@@ -67,10 +69,11 @@ class PlanRepository(private val db: TaskfernDatabase, private val events: DataE
                 task.copy(id = id)
             }
         }
-        val lessons = university?.period(from ?: LocalDate.of(1,1,1), to ?: LocalDate.of(9999,12,31))?.first().orEmpty()
-        val universityZone = university?.zone()?.id
+        val lessons = university?.period(from ?: LocalDate.of(1,1,1), to ?: LocalDate.of(9999,12,31), LessonSelection.ALL)?.first().orEmpty()
+        val configuration = university?.configuration()
+        val universityZone = configuration?.universityZone
         val schedule = lessons.map { PlanEvent(it.id, it.source, true, universityZone, it.subject, it.date.toString(), it.start.toString(),
-            it.end.toString(), it.room, it.building, it.lessonType, it.teacher, it.subgroup) }
+            it.end.toString(), it.room, it.building, it.lessonType, it.teacher, it.subgroup, configuration?.let { settings -> it.isActiveFor(settings.universitySubgroup) }) }
         PlanFile("taskfern-plan", 1, ZoneId.systemDefault().id, tasks, schedule)
     }
 

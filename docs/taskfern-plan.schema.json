@@ -236,6 +236,9 @@
           "maxLength": 512,
           "pattern": "\\S"
         },
+        "isActiveForUser": {
+          "type": "boolean"
+        },
         "timezone": {
           "type": "string",
           "minLength": 1,

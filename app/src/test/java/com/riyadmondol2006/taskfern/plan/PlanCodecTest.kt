@@ -23,4 +23,12 @@ class PlanCodecTest {
         }
         assertThrows(RuntimeException::class.java) { PlanCodec.read("{}".byteInputStream()) }
     }
+
+    @Test fun oldAndNewEventsRoundTrip() {
+        val legacy = PlanEvent("legacy", "knrtu", true, subject = "Физика",
+            date = "2026-12-02", startTime = "08:00", endTime = "09:30")
+        val inactive = legacy.copy(id = "other", subgroup = "2", isActiveForUser = false)
+        val plan = file.copy(events = listOf(legacy, inactive))
+        assertEquals(plan, PlanCodec.read(PlanCodec.write(plan).inputStream()))
+    }
 }
