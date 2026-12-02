@@ -36,9 +36,15 @@ data class Settings(
     val dailyAgendaMinutes: Int = 7 * 60,
     val agendaPrivate: Boolean = true,
     val agendaSections: Set<String> = com.riyadmondol2006.taskfern.reminders.BriefSection.entries.map { it.name }.toSet(),
+    val liveEnabled: Boolean = true,
+    val liveTasks: Boolean = true,
+    val liveLessons: Boolean = true,
     val universityGroup: String = "861-912",
     val universityFaculty: Int = 320,
-    val universitySubgroup: String = "0",
+    val universitySubgroup: String = "1",
+    val showOtherSubgroups: Boolean = true,
+    val dimOtherSubgroups: Boolean = true,
+    val freeTimeMinimum: Int = 20,
     val universityZone: String = "Europe/Moscow",
     val universityEnabled: Boolean = false,
     val universityHours: Int = 24,
@@ -85,8 +91,15 @@ class SettingsRepository(private val context: Context) {
         val agendaSections = androidx.datastore.preferences.core.stringSetPreferencesKey("agenda_sections")
         val agendaDelivered = longPreferencesKey("agenda_delivered_day")
         val agendaMinutes = intPreferencesKey("daily_agenda_minutes")
+        val liveEnabled = booleanPreferencesKey("live_enabled")
+        val liveTasks = booleanPreferencesKey("live_tasks")
+        val liveLessons = booleanPreferencesKey("live_lessons")
         val universityGroup = stringPreferencesKey("universityGroup")
         val universityFaculty = intPreferencesKey("universityFaculty")
+        val mainSubgroup = stringPreferencesKey("universityMainSubgroup")
+        val showOtherSubgroups = booleanPreferencesKey("showOtherSubgroups")
+        val dimOtherSubgroups = booleanPreferencesKey("dimOtherSubgroups")
+        val freeTimeMinimum = intPreferencesKey("freeTimeMinimum")
         val universitySubgroup = stringPreferencesKey("universitySubgroup")
         val universityZone = stringPreferencesKey("universityZone")
         val universityEnabled = booleanPreferencesKey("universityEnabled")
@@ -124,9 +137,15 @@ class SettingsRepository(private val context: Context) {
             agendaPrivate = p[Keys.agendaPrivate] ?: d.agendaPrivate,
             agendaSections = p[Keys.agendaSections] ?: d.agendaSections,
             dailyAgendaMinutes = p[Keys.agendaMinutes] ?: d.dailyAgendaMinutes,
+            liveEnabled = p[Keys.liveEnabled] ?: d.liveEnabled,
+            liveTasks = p[Keys.liveTasks] ?: d.liveTasks,
+            liveLessons = p[Keys.liveLessons] ?: d.liveLessons,
             universityGroup = p[Keys.universityGroup] ?: d.universityGroup,
             universityFaculty = p[Keys.universityFaculty] ?: d.universityFaculty,
-            universitySubgroup = p[Keys.universitySubgroup] ?: d.universitySubgroup,
+            universitySubgroup = p[Keys.mainSubgroup] ?: p[Keys.universitySubgroup]?.takeUnless { it == "0" } ?: d.universitySubgroup,
+            showOtherSubgroups = p[Keys.showOtherSubgroups] ?: d.showOtherSubgroups,
+            dimOtherSubgroups = p[Keys.dimOtherSubgroups] ?: d.dimOtherSubgroups,
+            freeTimeMinimum = p[Keys.freeTimeMinimum] ?: d.freeTimeMinimum,
             universityZone = p[Keys.universityZone] ?: d.universityZone,
             universityEnabled = p[Keys.universityEnabled] ?: d.universityEnabled,
             universityHours = p[Keys.universityHours] ?: d.universityHours,
@@ -152,13 +171,23 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun current(): Settings = settings.first()
 
-    suspend fun setUniversity(group: String, faculty: Int, subgroup: String, zone: String, auto: Boolean, hours: Int, reminder: Int, color: Int) {
+    suspend fun setLive(enabled: Boolean, tasks: Boolean, lessons: Boolean) = context.dataStore.edit {
+        it[Keys.liveEnabled] = enabled
+        it[Keys.liveTasks] = tasks
+        it[Keys.liveLessons] = lessons
+    }
+
+    suspend fun setUniversity(group: String, faculty: Int, subgroup: String, zone: String, auto: Boolean, hours: Int, reminder: Int, color: Int,
+                              showOthers: Boolean = true, dimOthers: Boolean = true, minimumFree: Int = 20) {
         require(group.isNotBlank() && faculty > 0 && subgroup.toInt() >= 0 && zone in java.time.ZoneId.getAvailableZoneIds())
-        require(hours in 1..168 && reminder in -1..1440)
+        require(hours in 1..168 && reminder in -1..1440 && minimumFree in 0..1440)
         context.dataStore.edit {
             it[Keys.universityGroup] = group.trim()
             it[Keys.universityFaculty] = faculty
-            it[Keys.universitySubgroup] = subgroup
+            it[Keys.mainSubgroup] = subgroup.toInt().toString()
+            it[Keys.showOtherSubgroups] = showOthers
+            it[Keys.dimOtherSubgroups] = dimOthers
+            it[Keys.freeTimeMinimum] = minimumFree
             it[Keys.universityZone] = zone
             it[Keys.universityEnabled] = auto
             it[Keys.universityHours] = hours

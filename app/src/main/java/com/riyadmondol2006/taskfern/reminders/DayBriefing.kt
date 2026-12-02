@@ -16,6 +16,9 @@ data class DayBriefing(
     val free: List<Pair<LocalTime, LocalTime>>,
     val conflicts: List<String>,
 ) {
+    fun displayedFree(minimumMinutes: Int): List<Pair<LocalTime, LocalTime>> =
+        free.filter { (start, end) -> java.time.Duration.between(start, end).toMinutes() >= minimumMinutes }
+
     companion object {
         fun build(today: LocalDate, zone: ZoneId, tasks: List<TaskEntity>, lessons: List<AgendaItem> = emptyList()): DayBriefing {
             val active = tasks.filter { !it.isCompleted && !it.archived && it.deletedAt == null && it.recurrence?.paused != true }
@@ -43,7 +46,8 @@ data class DayBriefing(
             var last: AgendaItem? = null
             for (item in timeline) {
                 val start = item.start ?: continue
-                val end = item.end ?: continue
+                val end = item.end ?: start
+                if (end < start) continue
                 val previous = last
                 val until = previous?.end
                 if (until != null && start < until) {

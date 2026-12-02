@@ -16,4 +16,19 @@ class DayBriefingTest {
         assertEquals(listOf("Study", "Quiz"), brief.conflicts)
         assertEquals(listOf(LocalTime.NOON to LocalTime.of(13, 0)), brief.free)
     }
+
+    @Test fun freeTimeMinimumIncludesBoundary() {
+        val today = LocalDate.of(2026, 12, 2)
+        val lessons = listOf(
+            AgendaItem("A", LocalTime.of(8, 0), LocalTime.of(8, 30), true),
+            AgendaItem("B", LocalTime.of(8, 49), LocalTime.of(9, 0), true),
+            AgendaItem("C", LocalTime.of(9, 20), LocalTime.of(10, 0), true),
+            AgendaItem("D", LocalTime.of(10, 21), LocalTime.of(11, 0), true),
+        )
+        val result = DayBriefing.build(today, ZoneId.of("Europe/Moscow"), emptyList(), lessons)
+        assertEquals(3, result.displayedFree(0).size)
+        assertEquals(2, result.displayedFree(20).size)
+        assertEquals(1, result.displayedFree(21).size)
+        assertEquals(0, result.displayedFree(22).size)
+    }
 }

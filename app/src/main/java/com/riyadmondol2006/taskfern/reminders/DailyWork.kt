@@ -104,7 +104,7 @@ class DailyAgendaWorker(context: Context, params: WorkerParameters) : CoroutineW
                 add(BriefSection.PRIORITY, data.high)
                 add(BriefSection.OVERDUE, data.overdue)
                 add(BriefSection.DEADLINES, data.deadlines)
-                add(BriefSection.FREE, data.free.map { (a, b) -> "${Formatters.time(ctx, a)}–${Formatters.time(ctx, b)}" })
+                add(BriefSection.FREE, data.displayedFree(settings.freeTimeMinimum).map { (a, b) -> "${Formatters.time(ctx, a)}–${Formatters.time(ctx, b)}" })
                 add(BriefSection.CONFLICTS, data.conflicts)
                 val date = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
                     .withLocale(ctx.resources.configuration.locales[0]).format(today)
