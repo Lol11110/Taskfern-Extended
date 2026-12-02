@@ -1,0 +1,14 @@
+<resources>
+  <string name="brief_private">Hide briefing on lock screen</string>
+  <string name="brief_counts">Tasks: %1$d · Classes: %2$d · Overdue: %3$d</string>
+  <string name="brief_day">Day plan</string>
+  <string name="brief_calendar">Calendar</string>
+  <string-array name="brief_sections">
+    <item>Schedule</item>
+    <item>High priority</item>
+    <item>Overdue</item>
+    <item>Approaching deadlines</item>
+    <item>Free time</item>
+    <item>Conflicts</item>
+  </string-array>
+</resources>

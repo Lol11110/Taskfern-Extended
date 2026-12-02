@@ -87,9 +87,10 @@ class AppContainer(context: Context) {
     }
 
     /** (Re)enqueues the once-a-day jobs with the current settings. Cheap and idempotent. */
-    suspend fun scheduleDailyWork() {
+    suspend fun scheduleDailyWork(keepAgenda: Boolean = false) {
         val s = settings.current()
         DailyWork.scheduleRollover(appContext)
-        DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes)
+        DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes,
+            if (keepAgenda) androidx.work.ExistingWorkPolicy.KEEP else androidx.work.ExistingWorkPolicy.REPLACE)
     }
 }

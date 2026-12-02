@@ -37,19 +37,19 @@ object DailyWork {
         WorkManager.getInstance(context).enqueueUniqueWork(ROLLOVER, ExistingWorkPolicy.REPLACE, request)
     }
 
-    fun scheduleAgenda(context: Context, enabled: Boolean, minuteOfDay: Int) {
+    fun scheduleAgenda(context: Context, enabled: Boolean, minuteOfDay: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val wm = WorkManager.getInstance(context)
         if (!enabled) {
             wm.cancelUniqueWork(AGENDA)
             return
         }
-        val now = LocalDateTime.now()
-        var next = LogicalDay.today().atTime(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60))
+        val now = java.time.ZonedDateTime.now()
+        var next = now.toLocalDate().atTime(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)).atZone(now.zone)
         if (!next.isAfter(now)) next = next.plusDays(1)
         val request = OneTimeWorkRequestBuilder<DailyAgendaWorker>()
             .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
             .build()
-        wm.enqueueUniqueWork(AGENDA, ExistingWorkPolicy.REPLACE, request)
+        wm.enqueueUniqueWork(AGENDA, policy, request)
     }
 }
 
@@ -68,20 +68,34 @@ class DailyAgendaWorker(context: Context, params: WorkerParameters) : CoroutineW
         val c = (applicationContext as TaskfernApp).container
         val settings = c.settings.current()
         if (settings.dailyAgendaEnabled) {
-            val today = LogicalDay.today()
-            val rows = c.tasks.observeDueOnOrBefore(today).first()
             val ctx = applicationContext
-            if (rows.isNotEmpty()) {
-                val overdue = rows.count { it.task.dueDate!!.isBefore(today) }
-                val title = ctx.resources.getQuantityString(R.plurals.agenda_title, rows.size, rows.size) +
-                    if (overdue > 0) " · " + ctx.resources.getQuantityString(R.plurals.agenda_overdue, overdue, overdue) else ""
-                val lines = rows.map { r ->
-                    val time = r.task.dueTime?.let { Formatters.time(ctx, it) + "  " } ?: ""
-                    time + r.task.title
+            val today = LocalDate.now()
+            if (Notifications.canPost(ctx)) {
+                val data = DayBriefing.build(today, java.time.ZoneId.systemDefault(),
+                    c.tasks.observeOpenRows().first().map { it.task })
+                val sections = ctx.resources.getStringArray(R.array.brief_sections)
+                val lines = mutableListOf<String>()
+                fun add(section: BriefSection, entries: List<String>) {
+                    if (section.name !in settings.agendaSections) return
+                    entries.forEach { line ->
+                        lines.add(if (section == BriefSection.TIMELINE) line else "${sections[section.ordinal]} · $line")
+                    }
                 }
-                Notifications.showAgenda(ctx, title, lines)
+                add(BriefSection.TIMELINE, data.timeline.map { item ->
+                    val time = listOfNotNull(item.start, item.end).joinToString("–") { Formatters.time(ctx, it) }
+                    listOf(time, item.title).filter(String::isNotEmpty).joinToString(" · ")
+                })
+                add(BriefSection.PRIORITY, data.high)
+                add(BriefSection.OVERDUE, data.overdue)
+                add(BriefSection.DEADLINES, data.deadlines)
+                add(BriefSection.FREE, data.free.map { (a, b) -> "${Formatters.time(ctx, a)}–${Formatters.time(ctx, b)}" })
+                add(BriefSection.CONFLICTS, data.conflicts)
+                val date = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
+                    .withLocale(ctx.resources.configuration.locales[0]).format(today)
+                val summary = ctx.getString(R.string.brief_counts, data.timeline.count { !it.lesson }, data.timeline.count { it.lesson }, data.overdue.size)
+                if (c.settings.claimAgenda(today.toEpochDay())) Notifications.showAgenda(ctx, date, listOf(summary) + lines, settings.agendaPrivate)
             }
-            DailyWork.scheduleAgenda(ctx, true, settings.dailyAgendaMinutes)
+            DailyWork.scheduleAgenda(ctx, true, settings.dailyAgendaMinutes, ExistingWorkPolicy.APPEND_OR_REPLACE)
         }
         return Result.success()
     }

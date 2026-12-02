@@ -64,7 +64,7 @@ interface TaskDao {
     @Query("$ROW_SELECT WHERE $OPEN AND $NOT_PAUSED AND t.due_date IS NOT NULL AND t.due_date <= :day AND ($DAY_TASK OR t.due_date < :day) ORDER BY t.due_date, t.due_time IS NULL, t.due_time, t.priority DESC, t.position, t.id")
     fun observeDueOnOrBefore(day: LocalDate): Flow<List<TaskRow>>
 
-    @Query("$ROW_SELECT WHERE $OPEN AND $NOT_PAUSED AND $DAY_TASK AND t.due_date BETWEEN :from AND :to ORDER BY t.due_date, t.due_time IS NULL, t.due_time, t.priority DESC, t.position, t.id")
+    @Query("$ROW_SELECT WHERE $OPEN AND $NOT_PAUSED AND $DAY_TASK AND (t.due_date BETWEEN :from AND :to OR t.planned_date BETWEEN :from AND :to) ORDER BY COALESCE(t.planned_date,t.due_date), t.due_time IS NULL, t.due_time, t.priority DESC, t.position, t.id")
     fun observeDueBetween(from: LocalDate, to: LocalDate): Flow<List<TaskRow>>
 
     @Query("$ROW_SELECT WHERE $LIVE AND t.is_completed = 1 AND t.completed_at >= :since ORDER BY t.completed_at DESC")

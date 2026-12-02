@@ -94,8 +94,10 @@ class TodayViewModel(
     val state: StateFlow<TodayState> = combine(day, taskPart, routinePart, settings.settings) { today, (due, completed, open, plans), rs, s: Settings ->
         val sorted = TaskFilters.sort(due, TaskSort.SMART)
         val overdue = sorted.filter { it.task.dueDate!!.isBefore(today) }
-        val dueToday = sorted.filter { it.task.dueDate == today }
-        val shownIds = due.mapTo(HashSet()) { it.task.id }
+        val dueToday = (sorted.filter { it.task.dueDate == today } +
+            open.filter { it.task.plannedDate == today && it.task.recurrence?.paused != true }).distinctBy { it.task.id }
+            .sortedWith(compareBy({ it.task.startTime == null }, { it.task.startTime }))
+        val shownIds = (due + dueToday).mapTo(HashSet()) { it.task.id }
         val now = System.currentTimeMillis()
         val dayAhead = now + 24 * 60 * 60 * 1000L
         TodayState(

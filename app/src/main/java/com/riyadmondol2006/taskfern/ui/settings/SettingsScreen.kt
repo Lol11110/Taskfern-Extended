@@ -141,6 +141,9 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         c.reminders.rescheduleAll(catchUp = false)
     }
 
+    fun setAgendaPrivate(value: Boolean) = write { setAgendaPrivate(value) }
+    fun setAgendaSection(key: String, value: Boolean) = write { setAgendaSection(key, value) }
+
     fun setDailyAgendaEnabled(value: Boolean) = write {
         setDailyAgendaEnabled(value)
         c.scheduleDailyWork()
@@ -385,6 +388,14 @@ fun SettingsScreen(nav: AppNavigator) {
                         enabled = s.dailyAgendaEnabled,
                         onClick = { dialog = SettingsDialog.AGENDA_TIME },
                     )
+                    if (s.dailyAgendaEnabled) {
+                        SettingsSwitch(stringResource(R.string.brief_private), s.agendaPrivate, vm::setAgendaPrivate)
+                        val sections = androidx.compose.ui.res.stringArrayResource(R.array.brief_sections)
+                        com.riyadmondol2006.taskfern.reminders.BriefSection.entries.forEach { section ->
+                            SettingsSwitch(sections[section.ordinal], section.name in s.agendaSections,
+                                { vm.setAgendaSection(section.name, it) })
+                        }
+                    }
                 }
             }
 

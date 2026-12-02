@@ -33,7 +33,9 @@ data class Settings(
     /** Whether a reminder is added automatically when a task gets a due date. */
     val autoReminder: Boolean = true,
     val dailyAgendaEnabled: Boolean = false,
-    val dailyAgendaMinutes: Int = 8 * 60,
+    val dailyAgendaMinutes: Int = 7 * 60,
+    val agendaPrivate: Boolean = true,
+    val agendaSections: Set<String> = com.riyadmondol2006.taskfern.reminders.BriefSection.entries.map { it.name }.toSet(),
     val weekStartsMonday: Boolean = true,
     val showCompletedToday: Boolean = true,
     val taskSort: TaskSort = TaskSort.SMART,
@@ -71,6 +73,9 @@ class SettingsRepository(private val context: Context) {
         val defaultReminder = intPreferencesKey("default_reminder_minutes")
         val autoReminder = booleanPreferencesKey("auto_reminder")
         val agendaEnabled = booleanPreferencesKey("daily_agenda_enabled")
+        val agendaPrivate = booleanPreferencesKey("agenda_private")
+        val agendaSections = androidx.datastore.preferences.core.stringSetPreferencesKey("agenda_sections")
+        val agendaDelivered = longPreferencesKey("agenda_delivered_day")
         val agendaMinutes = intPreferencesKey("daily_agenda_minutes")
         val weekStartsMonday = booleanPreferencesKey("week_starts_monday")
         val showCompletedToday = booleanPreferencesKey("show_completed_today")
@@ -100,6 +105,8 @@ class SettingsRepository(private val context: Context) {
             defaultReminderMinutes = p[Keys.defaultReminder] ?: d.defaultReminderMinutes,
             autoReminder = p[Keys.autoReminder] ?: d.autoReminder,
             dailyAgendaEnabled = p[Keys.agendaEnabled] ?: d.dailyAgendaEnabled,
+            agendaPrivate = p[Keys.agendaPrivate] ?: d.agendaPrivate,
+            agendaSections = p[Keys.agendaSections] ?: d.agendaSections,
             dailyAgendaMinutes = p[Keys.agendaMinutes] ?: d.dailyAgendaMinutes,
             weekStartsMonday = p[Keys.weekStartsMonday] ?: d.weekStartsMonday,
             showCompletedToday = p[Keys.showCompletedToday] ?: d.showCompletedToday,
@@ -129,6 +136,23 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDefaultReminderMinutes(minutes: Int) =
         context.dataStore.edit { it[Keys.defaultReminder] = minutes.coerceIn(0, 24 * 60 - 1) }
     suspend fun setAutoReminder(value: Boolean) = context.dataStore.edit { it[Keys.autoReminder] = value }
+    suspend fun setAgendaPrivate(value: Boolean) = context.dataStore.edit { it[Keys.agendaPrivate] = value }
+    suspend fun setAgendaSection(key: String, value: Boolean) = context.dataStore.edit {
+        val sections = it[Keys.agendaSections] ?: Settings().agendaSections
+        it[Keys.agendaSections] = if (value) sections + key else sections - key
+    }
+
+    suspend fun claimAgenda(day: Long): Boolean {
+        var claimed = false
+        context.dataStore.edit {
+            if (it[Keys.agendaEnabled] == true && (it[Keys.agendaDelivered] ?: Long.MIN_VALUE) < day) {
+                it[Keys.agendaDelivered] = day
+                claimed = true
+            }
+        }
+        return claimed
+    }
+
     suspend fun setDailyAgendaEnabled(value: Boolean) = context.dataStore.edit { it[Keys.agendaEnabled] = value }
     suspend fun setDailyAgendaMinutes(minutes: Int) =
         context.dataStore.edit { it[Keys.agendaMinutes] = minutes.coerceIn(0, 24 * 60 - 1) }

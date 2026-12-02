@@ -1,0 +1,14 @@
+<resources>
+  <string name="brief_private">Скрывать сводку на экране блокировки</string>
+  <string name="brief_counts">Задач: %1$d · Пар: %2$d · Просрочено: %3$d</string>
+  <string name="brief_day">План дня</string>
+  <string name="brief_calendar">Календарь</string>
+  <string-array name="brief_sections">
+    <item>Расписание</item>
+    <item>Высокий приоритет</item>
+    <item>Просрочено</item>
+    <item>Ближайшие сроки</item>
+    <item>Свободное время</item>
+    <item>Пересечения</item>
+  </string-array>
+</resources>

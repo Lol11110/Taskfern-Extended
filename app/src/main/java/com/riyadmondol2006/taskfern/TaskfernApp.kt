@@ -26,7 +26,7 @@ class TaskfernApp : Application() {
                 container.settings.setTemplatesSeeded(true)
             }
             container.reminders.rescheduleAll(catchUp = false)
-            container.scheduleDailyWork()
+            container.scheduleDailyWork(keepAgenda = true)
             // Widgets redraw with the current day and theme; also starts the updater that follows theme changes.
             container.widgets.refreshAll()
         }

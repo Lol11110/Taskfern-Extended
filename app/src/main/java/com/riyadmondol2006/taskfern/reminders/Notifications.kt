@@ -115,7 +115,7 @@ object Notifications {
         post(context, id, builder)
     }
 
-    fun showAgenda(context: Context, title: String, lines: List<String>) {
+    fun showAgenda(context: Context, title: String, lines: List<String>, hideDetails: Boolean) {
         if (!canPost(context)) return
         val style = NotificationCompat.InboxStyle()
         lines.take(6).forEach { style.addLine(it) }
@@ -126,6 +126,9 @@ object Notifications {
             .setContentText(lines.firstOrNull() ?: "")
             .setStyle(style)
             .setContentIntent(openIntent(context, "taskfern://today", AGENDA_NOTIFICATION_ID))
+            .setVisibility(if (hideDetails) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(0, context.getString(R.string.brief_day), openIntent(context, "taskfern://today", AGENDA_NOTIFICATION_ID))
+            .addAction(0, context.getString(R.string.brief_calendar), openIntent(context, "taskfern://calendar", AGENDA_NOTIFICATION_ID))
             .setAutoCancel(true)
         post(context, AGENDA_NOTIFICATION_ID, builder)
     }
