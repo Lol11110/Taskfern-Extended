@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Upstream screens currently fall back to English. Extended resources are checked in both languages. -->
+    <issue id="MissingTranslation">
+        <ignore path="src/main/res/values/strings.xml" />
+        <ignore path="src/main/res/values/strings_backup.xml" />
+        <ignore path="src/main/res/values/strings_calendar.xml" />
+        <ignore path="src/main/res/values/strings_editor.xml" />
+        <ignore path="src/main/res/values/strings_focus.xml" />
+        <ignore path="src/main/res/values/strings_insights.xml" />
+        <ignore path="src/main/res/values/strings_quickadd.xml" />
+        <ignore path="src/main/res/values/strings_routines.xml" />
+        <ignore path="src/main/res/values/strings_settings.xml" />
+        <ignore path="src/main/res/values/strings_shopping.xml" />
+        <ignore path="src/main/res/values/strings_subtasks.xml" />
+        <ignore path="src/main/res/values/strings_tasks.xml" />
+        <ignore path="src/main/res/values/strings_templates.xml" />
+        <ignore path="src/main/res/values/strings_today.xml" />
+        <ignore path="src/main/res/values/strings_update.xml" />
+        <ignore path="src/main/res/values/strings_widgets.xml" />
+    </issue>
+</lint>

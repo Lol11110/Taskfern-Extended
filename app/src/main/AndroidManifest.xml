@@ -50,6 +50,19 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
+        <activity android:name=".plan.PlanActivity" android:label="@string/plan_title" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+        </activity>
+
         <!-- Quick Add sheet: launcher shortcut, Quick Add widget and the Android share sheet. -->
         <activity
             android:name=".ui.quickadd.QuickAddActivity"

@@ -311,7 +311,7 @@ class TaskRepository(
             } else {
                 val snapshotId = dao.insert(
                     task.copy(
-                        id = 0, recurrence = null, seriesAnchor = null, occurrenceCount = 0, isCompleted = true,
+                        id = 0, externalId = null, recurrence = null, seriesAnchor = null, occurrenceCount = 0, isCompleted = true,
                         completedAt = time, createdAt = time, updatedAt = time, sourceTaskId = id, snoozeUntil = null,
                         nextReminderAt = null, pinned = false, dueDate = due,
                     ),
@@ -407,7 +407,7 @@ class TaskRepository(
             val time = now()
             val copyId = dao.insert(
                 details.task.copy(
-                    id = 0, title = details.task.title, isCompleted = false, completedAt = null, createdAt = time,
+                    id = 0, externalId = null, title = details.task.title, isCompleted = false, completedAt = null, createdAt = time,
                     updatedAt = time, deletedAt = null, archived = false, sourceTaskId = null, occurrenceCount = 0,
                     snoozeUntil = null, nextReminderAt = null, position = dao.topPosition(),
                 ),

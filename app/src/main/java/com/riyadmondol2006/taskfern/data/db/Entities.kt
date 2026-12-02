@@ -59,6 +59,7 @@ object Priority {
         Index("due_date"),
         Index("is_completed", "deleted_at", "archived"),
         Index("source_task_id"),
+        Index(value = ["external_id"], unique = true),
         Index("completed_at"),
     ],
 )
@@ -87,6 +88,14 @@ data class TaskEntity(
     @ColumnInfo(name = "next_reminder_at") val nextReminderAt: Long? = null,
     /** [DueScope]: DAY, or a plan for the week/month/year ending on [dueDate]. Added in schema version 2. */
     @ColumnInfo(name = "due_scope", defaultValue = "0") val dueScope: Int = DueScope.DAY,
+    @ColumnInfo(name = "external_id") val externalId: String? = null,
+    @ColumnInfo(name = "planned_date") val plannedDate: LocalDate? = null,
+    @ColumnInfo(name = "start_time") val startTime: LocalTime? = null,
+    @ColumnInfo(name = "end_time") val endTime: LocalTime? = null,
+    @ColumnInfo(name = "plan_zone") val planZone: String? = null,
+    @ColumnInfo(name = "subject") val subject: String? = null,
+    @ColumnInfo(name = "subject_id") val subjectId: String? = null,
+    @ColumnInfo(name = "task_type") val taskType: String? = null,
 ) {
     val tagList: List<String> get() = tagsFromColumn(tags)
     val isPlan: Boolean get() = dueScope != DueScope.DAY && dueDate != null

@@ -47,12 +47,20 @@ object BackupValidator {
         }
 
         val taskIds = p.uniqueIds("tasks", file.tasks.map { it.id })
+        val externalIds = HashSet<String>()
         file.tasks.forEachIndexed { i, t ->
             val at = "tasks[$i] (id ${t.id})"
             p.require(t.title.isNotBlank(), "$at: the title is empty.")
             p.textLength(at, t.title)
             p.textLength(at, t.notes)
             p.require(t.priority in 0..3, "$at: priority ${t.priority} is not between 0 and 3.")
+            p.require(t.externalId == null || (t.externalId.isNotBlank() && externalIds.add(t.externalId)), "$at: invalid or duplicate externalId.")
+            p.date(at, "plannedDate", t.plannedDate)
+            p.time(at, "startTime", t.startTime)
+            p.time(at, "endTime", t.endTime)
+            p.require(t.startTime == null || t.plannedDate != null, "$at: startTime requires plannedDate.")
+            p.require(t.endTime == null || (t.startTime != null && t.startTime < t.endTime), "$at: invalid interval.")
+            p.require(t.planZone == null || t.planZone in java.time.ZoneId.getAvailableZoneIds(), "$at: unknown timezone.")
             p.date(at, "dueDate", t.dueDate)
             p.time(at, "dueTime", t.dueTime)
             p.require(t.dueTime == null || t.dueDate != null, "$at: has a due time but no due date.")

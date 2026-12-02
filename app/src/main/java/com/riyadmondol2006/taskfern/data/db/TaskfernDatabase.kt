@@ -45,7 +45,7 @@ abstract class TaskfernDatabase : RoomDatabase() {
     abstract fun widgetConfigDao(): WidgetConfigDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "taskfern.db"
 
         /** 1 → 2: tasks can be planned for a week, month or year (`due_scope`, 0 = a single day). */
@@ -55,8 +55,22 @@ abstract class TaskfernDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasks ADD COLUMN external_id TEXT")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN planned_date INTEGER")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN start_time INTEGER")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN end_time INTEGER")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN plan_zone TEXT")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN subject TEXT")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN subject_id TEXT")
+                db.execSQL("ALTER TABLE tasks ADD COLUMN task_type TEXT")
+                db.execSQL("CREATE UNIQUE INDEX index_tasks_external_id ON tasks(external_id)")
+            }
+        }
+
         /** Every migration ever shipped, oldest first. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         fun build(context: Context, inMemory: Boolean = false): TaskfernDatabase {
             val builder = if (inMemory) {

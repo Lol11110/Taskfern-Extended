@@ -1,0 +1,29 @@
+<resources>
+  <string name="plan_title">Taskfern Plan</string>
+  <string name="plan_import">Открыть план</string>
+  <string name="plan_export">Экспортировать план</string>
+  <string name="plan_review">Выберите изменения для сохранения</string>
+  <string name="plan_all">Выбрать все</string>
+  <string name="plan_none">Снять выбор</string>
+  <string name="plan_new">Новая задача</string>
+  <string name="plan_same">Уже импортирована</string>
+  <string name="plan_update">Обновить существующую задачу</string>
+  <string name="plan_locked">Пропуск · архивная, удалённая, повторяющаяся задача или план периода</string>
+  <string name="plan_conflict">Пересечение по времени</string>
+  <string name="plan_apply">Сохранить выбранные (%1$d)</string>
+  <string name="plan_applied">Сохранено задач: %1$d</string>
+  <string name="plan_exported">Экспортировано задач: %1$d</string>
+  <string name="plan_failure">Проверьте файл, даты, версию и доступ к документу. Максимальный размер — 2 МиБ.</string>
+  <string name="plan_stale">Задачи изменились во время просмотра. Откройте план заново.</string>
+  <string name="plan_from">С (ГГГГ-ММ-ДД)</string>
+  <string name="plan_to">По (ГГГГ-ММ-ДД)</string>
+  <string name="plan_share">Поделиться JSON</string>
+  <string-array name="plan_periods">
+    <item>Все задачи</item>
+    <item>Сегодня</item>
+    <item>Завтра</item>
+    <item>Эта неделя</item>
+    <item>Следующая неделя</item>
+    <item>Диапазон дат</item>
+  </string-array>
+</resources>

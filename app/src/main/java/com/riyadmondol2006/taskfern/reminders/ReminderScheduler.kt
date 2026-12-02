@@ -85,13 +85,13 @@ class ReminderScheduler(
             return
         }
         val next = ReminderCalculator.nextReminder(
-            date = task.dueDate,
-            time = task.dueTime,
+            date = if (task.startTime != null) task.plannedDate else task.dueDate ?: task.plannedDate,
+            time = task.startTime ?: task.dueTime,
             offsetsMinutes = tasks.reminderOffsets(id),
             snoozeUntil = task.snoozeUntil?.let(Instant::ofEpochMilli),
             defaultTime = defaultTime,
             now = clock.instant(),
-            zone = ZoneId.systemDefault(),
+            zone = task.planZone?.let(ZoneId::of) ?: ZoneId.systemDefault(),
         )
         if (next == null) {
             cancel(intent)

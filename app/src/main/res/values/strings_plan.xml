@@ -1,0 +1,29 @@
+<resources>
+  <string name="plan_title">Taskfern Plan</string>
+  <string name="plan_import">Open a plan</string>
+  <string name="plan_export">Export plan</string>
+  <string name="plan_review">Select changes to apply</string>
+  <string name="plan_all">Select all</string>
+  <string name="plan_none">Clear selection</string>
+  <string name="plan_new">New task</string>
+  <string name="plan_same">Already imported</string>
+  <string name="plan_update">Update existing task</string>
+  <string name="plan_locked">Skipped · archived, deleted or recurring task or period plan</string>
+  <string name="plan_conflict">Overlapping time</string>
+  <string name="plan_apply">Save selected (%1$d)</string>
+  <string name="plan_applied">Tasks saved: %1$d</string>
+  <string name="plan_exported">Tasks exported: %1$d</string>
+  <string name="plan_failure">Check the file, dates, version and document access. Maximum file size is 2 MiB.</string>
+  <string name="plan_stale">Tasks changed during review. Reopen the plan.</string>
+  <string name="plan_from">From (YYYY-MM-DD)</string>
+  <string name="plan_to">Through (YYYY-MM-DD)</string>
+  <string name="plan_share">Share JSON</string>
+  <string-array name="plan_periods">
+    <item>All tasks</item>
+    <item>Today</item>
+    <item>Tomorrow</item>
+    <item>This week</item>
+    <item>Next week</item>
+    <item>Date range</item>
+  </string-array>
+</resources>

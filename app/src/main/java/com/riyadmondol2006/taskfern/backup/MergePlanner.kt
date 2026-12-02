@@ -76,10 +76,11 @@ object MergePlanner {
         // ---- Tasks (ids first, so series links can point forward) -------------------------------------------------
         val taskIds = Ids(floors.tasks, existing.tasks.maxOfOrNull { it.id })
         val existingTasks = existing.tasks.groupBy { it.title.trim() to it.createdAt }.mapValues { it.value.first().id }
+        val externalIds = existing.tasks.mapNotNull { t -> t.externalId?.let { it to t.id } }.toMap()
         val taskMap = HashMap<Long, Long>()
         val insertedTaskIds = HashSet<Long>()
         incoming.tasks.forEach { t ->
-            val match = existingTasks[t.title.trim() to t.createdAt]
+            val match = t.externalId?.let(externalIds::get) ?: existingTasks[t.title.trim() to t.createdAt]
             if (match != null) {
                 taskMap[t.id] = match
             } else {

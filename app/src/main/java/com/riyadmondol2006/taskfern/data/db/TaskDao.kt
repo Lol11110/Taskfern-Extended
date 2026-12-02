@@ -198,7 +198,7 @@ interface TaskDao {
     /** Tasks that may need an alarm: open, dated, with reminders or a pending snooze. */
     @Query(
         """SELECT * FROM tasks t WHERE $OPEN AND $NOT_PAUSED AND (t.snooze_until IS NOT NULL OR
-        (t.due_date IS NOT NULL AND EXISTS (SELECT 1 FROM reminders r WHERE r.task_id = t.id)))""",
+        ((t.due_date IS NOT NULL OR t.planned_date IS NOT NULL) AND EXISTS (SELECT 1 FROM reminders r WHERE r.task_id = t.id)))""",
     )
     suspend fun tasksNeedingAlarms(): List<TaskEntity>
 

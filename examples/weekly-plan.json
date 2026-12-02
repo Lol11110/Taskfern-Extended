@@ -1,0 +1,23 @@
+{
+  "format": "taskfern-plan",
+  "version": 1,
+  "timezone": "Europe/Moscow",
+  "tasks": [
+    {
+      "id": "weekly-reading",
+      "title": "Прочитать статью",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "weekly-project",
+      "title": "Работа над проектом",
+      "date": "2026-12-04",
+      "startTime": "15:00",
+      "endTime": "16:00",
+      "category": "Работа",
+      "reminders": [
+        15
+      ]
+    }
+  ]
+}

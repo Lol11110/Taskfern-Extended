@@ -92,6 +92,14 @@ data class BackupTask(
     val occurrenceCount: Int = 0,
     /** "day" (default, may be omitted), or "week" / "month" / "year" for a plan ending on dueDate. Added in app schema 2. */
     val dueScope: String? = null,
+    val externalId: String? = null,
+    val plannedDate: String? = null,
+    val startTime: String? = null,
+    val endTime: String? = null,
+    val planZone: String? = null,
+    val subject: String? = null,
+    val subjectId: String? = null,
+    val taskType: String? = null,
     /** For a completed occurrence of a recurring task: the id of the series it came from. */
     val sourceTaskId: Long? = null,
     val snoozeUntil: Long? = null,

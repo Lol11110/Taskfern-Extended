@@ -205,6 +205,10 @@ fun BackupScreen(nav: AppNavigator) {
                 )
             }
 
+            OutlinedButton(onClick = { appContext.startActivity(android.content.Intent(appContext,
+                com.riyadmondol2006.taskfern.plan.PlanActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.plan_title)) }
+
             StatusCard(
                 state = state,
                 onDismiss = vm::dismiss,

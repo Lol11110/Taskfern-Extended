@@ -1,0 +1,26 @@
+{
+  "format": "taskfern-plan",
+  "version": 1,
+  "timezone": "Europe/Moscow",
+  "tasks": [
+    {
+      "id": "physics-lab-001",
+      "title": "Подготовиться к защите лабораторной",
+      "date": "2026-12-03",
+      "startTime": "17:00",
+      "endTime": "18:30",
+      "dueDate": "2026-12-04",
+      "subject": "Физика",
+      "priority": "high",
+      "taskType": "lab_defense",
+      "reminders": [
+        30,
+        5
+      ],
+      "subtasks": [
+        "Повторить теорию",
+        "Подготовить ответы"
+      ]
+    }
+  ]
+}
