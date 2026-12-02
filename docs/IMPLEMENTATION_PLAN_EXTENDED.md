@@ -16,3 +16,87 @@ Room v2 хранит задачи, списки, напоминания и по�
 Базовая ревизия прошла 268 JVM-тестов, lint и assembleDebug. На OnePlus CPH2653, API 37 прошли 54 инструментальных теста сборки с Taskfern Plan и утренней сводкой. Реальный источник КНИТУ обработан за 21 неделю, получено 276 занятий. При испытании на телефоне соединение с www.kstu.ru закрывалось на этапе TLS handshake. Повтор с TLS 1.2 при EOF и стандартной проверкой сертификата и имени хоста позволил загрузить семестр из приложения. Проверен отдельный Android-тест officialSemester.
 
 Дальнейшая приёмка включает Live Updates и диагностику, визуальную проверку OxygenOS, виджеты университетских занятий и проверку восстановления уведомлений. Для отделения пользовательских данных на телефоне используется debug-пакет.
+
+## Сборка с отложенным этапом 5
+
+Live Updates отложены по запросу пользователя. Прототип находится в ветке feature/taskfern-live-alerts (1354e05). Текущий APK содержит импорт и экспорт JSON, утреннюю сводку, расписание КНИТУ, каталог и типы учебных задач. Занятия входят в Today, календарь, виджет Agenda и JSON. Уведомления о занятиях используют отдельный будильник, а утренняя сводка применяет настроенный часовой пояс устройства к локальному кешу.
+
+Для первичной загрузки сохраните настройки университета. Включение периодической синхронизации отправляет в официальный источник запросы выбранной группы с интервалом 24 часа по умолчанию. Сетевой повтор на телефоне после успешного прогона выявил прерывание TLS на этом подключении, включая прямой запрос curl с телефона. Проверки с сохранёнными HTML-снимками и проверка сохранения кеша не зависят от доступности сайта.
+
+## Итоговые проверки APK
+
+- Gradle testDebugUnitTest, lintDebug, assembleDebug, assembleDebugAndroidTest и verifyOfflineManifestDebug завершились успешно. JVM — 274 теста. Lint — 0 ошибок, 27 предупреждений и 1 подсказка.
+- Инструментальный набор на OnePlus CPH2653 (API 37) — 55 пройденных проверок и 1 опциональная сетевая проверка, отключённая в обычном прогоне. При отдельном повторе HTTPS-соединение с сайтом КНИТУ прервалось на этапе TLS. Ранее этот тест прошёл на том же телефоне.
+- Подпись debug APK проверена apksigner. APK установлен рядом с пользовательским релизным пакетом.
+- Физическая перезагрузка, смена системного часового пояса и отдельная визуальная проверка режима AMOLED в итоговом прогоне не выполнялись.
+
+## Изменённые файлы
+
+- `CHANGELOG_EXTENDED.md`
+- `PRIVACY.md`
+- `app/build.gradle.kts`
+- `app/lint.xml`
+- `app/schemas/com.riyadmondol2006.taskfern.data.db.TaskfernDatabase/3.json`
+- `app/schemas/com.riyadmondol2006.taskfern.data.db.TaskfernDatabase/4.json`
+- `app/src/androidTest/java/com/riyadmondol2006/taskfern/plan/PlanRepositoryTest.kt`
+- `app/src/androidTest/java/com/riyadmondol2006/taskfern/university/UniversityScheduleTest.kt`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/java/com/riyadmondol2006/taskfern/AppContainer.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/TaskfernApp.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/backup/BackupMapper.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/backup/BackupModel.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/backup/BackupValidator.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/backup/MergePlanner.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/data/db/Entities.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/data/db/TaskDao.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/data/db/TaskfernDatabase.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/data/prefs/SettingsRepository.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/data/repo/TaskRepository.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/plan/PlanActivity.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/plan/PlanCodec.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/plan/PlanRepository.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/reminders/DailyWork.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/reminders/DayBriefing.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/reminders/Notifications.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/reminders/Receivers.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/reminders/ReminderScheduler.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/calendar/CalendarScreen.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/editor/TaskEditorScreen.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/editor/TaskEditorViewModel.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/quickadd/QuickAdd.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/settings/BackupScreen.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/settings/SettingsScreen.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/today/TodayScreen.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/ui/today/TodayViewModel.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/university/KnrtuScheduleProvider.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/university/SubjectFields.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/university/UniversityDao.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/university/UniversitySchedule.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/university/UniversitySettings.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/widget/AgendaWidget.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/widget/WidgetData.kt`
+- `app/src/main/java/com/riyadmondol2006/taskfern/widget/WidgetModels.kt`
+- `app/src/main/res/values-ru/strings_academic.xml`
+- `app/src/main/res/values-ru/strings_brief.xml`
+- `app/src/main/res/values-ru/strings_plan.xml`
+- `app/src/main/res/values-ru/strings_university.xml`
+- `app/src/main/res/values/strings_academic.xml`
+- `app/src/main/res/values/strings_brief.xml`
+- `app/src/main/res/values/strings_plan.xml`
+- `app/src/main/res/values/strings_university.xml`
+- `app/src/main/res/xml/locales_config.xml`
+- `app/src/test/java/com/riyadmondol2006/taskfern/plan/PlanCodecTest.kt`
+- `app/src/test/java/com/riyadmondol2006/taskfern/reminders/DayBriefingTest.kt`
+- `app/src/test/java/com/riyadmondol2006/taskfern/university/KnrtuHtmlTest.kt`
+- `app/src/test/resources/knrtu/861-912-2026-09-01.html`
+- `app/src/test/resources/knrtu/861-912-2026-12-02.html`
+- `docs/BUILD_AND_INSTALL.md`
+- `docs/CHATGPT_WORKFLOW.md`
+- `docs/IMPLEMENTATION_PLAN_EXTENDED.md`
+- `docs/KNOWN_LIMITATIONS.md`
+- `docs/LIVE_ALERTS.md`
+- `docs/PLAN_FORMAT.md`
+- `docs/UNIVERSITY_PROVIDER.md`
+- `docs/taskfern-plan.schema.json`
+- `examples/university-plan.json`
+- `examples/weekly-plan.json`

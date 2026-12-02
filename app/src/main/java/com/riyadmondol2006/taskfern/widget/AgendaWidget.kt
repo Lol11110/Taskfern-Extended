@@ -88,6 +88,15 @@ private fun AgendaContent(model: AgendaModel) {
                             style = WidgetTextStyles.meta(),
                             modifier = GlanceModifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp),
                         )
+                        is AgendaEntry.Class -> CardRow(onClick = openCalendar, modifier = GlanceModifier.padding(start = 12.dp)) {
+                            val lesson = entry.lesson
+                            Column(modifier = GlanceModifier.defaultWeight().padding(vertical = 8.dp)) {
+                                Text(lesson.subject, style = WidgetTextStyles.body(), maxLines = 1)
+                                Text(listOfNotNull(context.getString(R.string.uni_class),
+                                    "${lesson.start}–${lesson.end}", lesson.room).joinToString(" · "),
+                                    style = WidgetTextStyles.meta(), maxLines = 1)
+                            }
+                        }
                         is AgendaEntry.Task -> AgendaTaskRow(entry.task, model.today)
                     }
                 }

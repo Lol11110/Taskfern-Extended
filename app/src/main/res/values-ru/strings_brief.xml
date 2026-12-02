@@ -11,4 +11,5 @@
     <item>Свободное время</item>
     <item>Пересечения</item>
   </string-array>
+  <string name="brief_cache_date">Расписание из кеша · обновлено %1$s</string>
 </resources>

@@ -11,4 +11,5 @@
     <item>Free time</item>
     <item>Conflicts</item>
   </string-array>
+  <string name="brief_cache_date">Cached classes · updated %1$s</string>
 </resources>

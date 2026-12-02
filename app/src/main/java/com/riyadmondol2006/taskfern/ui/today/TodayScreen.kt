@@ -90,8 +90,9 @@ fun TodayScreen(nav: AppNavigator) {
     val streaks by vm.streaks.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val universityContainer = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.riyadmondol2006.taskfern.TaskfernApp).container
-    val lessons by remember(state.date) { universityContainer.university.period(state.date, state.date) }
+    val upcomingLessons by remember(state.date) { universityContainer.university.period(state.date, state.date.plusDays(7)) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
+    val lessons = upcomingLessons.filter { it.date == state.date }
     val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
     TaskEventsEffect(vm)
 
@@ -151,6 +152,21 @@ fun TodayScreen(nav: AppNavigator) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state) }
+            val zone = java.time.ZoneId.of(uniSettings.universityZone)
+            val now = java.time.Instant.now()
+            val next = upcomingLessons.firstOrNull { it.date.atTime(it.start).atZone(zone).toInstant() > now }
+            if (next != null) {
+                val minutes = java.time.Duration.between(now, next.date.atTime(next.start).atZone(zone).toInstant()).toMinutes() + 1
+                item(key = "next-class") {
+                    Text(if (minutes < 60) stringResource(R.string.uni_next_minutes, next.subject, minutes)
+                        else stringResource(R.string.uni_next_at, next.subject, Formatters.shortDate(next.date), next.start.toString()),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(state.dueToday, lessons, zone)
+            if (clashes.isNotEmpty()) item(key = "class-conflicts") {
+                Text(stringResource(R.string.uni_conflicts, clashes.joinToString(", ")), color = MaterialTheme.colorScheme.error)
+            }
             items(lessons, key = { it.id }) { lesson ->
                 com.riyadmondol2006.taskfern.university.LessonRow(lesson, uniSettings.universityColor)
             }

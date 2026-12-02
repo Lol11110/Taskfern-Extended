@@ -105,7 +105,8 @@ data class CalendarState(
 
 enum class CalendarMode { MONTH, WEEK }
 
-class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository) : TaskActionsViewModel(tasks) {
+class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository,
+                        university: com.riyadmondol2006.taskfern.university.UniversitySchedule) : TaskActionsViewModel(tasks) {
     val month = MutableStateFlow(YearMonth.now())
     val selected = MutableStateFlow(LogicalDay.today())
     val mode = MutableStateFlow(CalendarMode.MONTH)
@@ -116,6 +117,8 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository) : T
             start to start.plusDays(6)
         } else gridRange(m, s.weekStartsMonday)
     }
+
+    val classes = range.flatMapLatest { (from, to) -> university.period(from, to) }
 
     val state: StateFlow<CalendarState> = range.flatMapLatest { (from, to) ->
         combine(
@@ -171,14 +174,20 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository) : T
 
 @Composable
 fun CalendarScreen(nav: AppNavigator) {
-    val vm = taskfernViewModel { c, _ -> CalendarViewModel(c.tasks, c.settings) }
+    val vm = taskfernViewModel { c, _ -> CalendarViewModel(c.tasks, c.settings, c.university) }
     val state by vm.state.collectAsStateWithLifecycle()
     val mode by vm.mode.collectAsStateWithLifecycle()
     val streaks by vm.streaks.collectAsStateWithLifecycle()
     var rescheduling by remember { mutableStateOf<TaskRow?>(null) }
     val universityContainer = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.riyadmondol2006.taskfern.TaskfernApp).container
-    val lessons by remember(state.selected) { universityContainer.university.period(state.selected, state.selected) }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val classes by vm.classes.collectAsStateWithLifecycle(initialValue = emptyList())
+    val lessons = classes.filter { it.date == state.selected }
+    val marks = state.marks.toMutableMap()
+    for ((date, count) in classes.groupingBy { it.date }.eachCount()) {
+        val existing = marks[date] ?: DayMarks(0, 0)
+        marks[date] = existing.copy(due = existing.due + count)
+    }
+    val calendar = state.copy(marks = marks)
     val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
     TaskEventsEffect(vm)
 
@@ -230,11 +239,15 @@ fun CalendarScreen(nav: AppNavigator) {
                         )
                     },
                 ) {
-                    if (mode == CalendarMode.MONTH) MonthGrid(state, vm::select) else WeekStrip(state, vm::select)
+                    if (mode == CalendarMode.MONTH) MonthGrid(calendar, vm::select) else WeekStrip(calendar, vm::select)
                 }
             }
             item(key = "day-h") {
-                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size).takeIf { it > 0 })
+                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + lessons.size).takeIf { it > 0 })
+            }
+            val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(state.dayRows, lessons, java.time.ZoneId.of(uniSettings.universityZone))
+            if (clashes.isNotEmpty()) item(key = "class-conflicts") {
+                Text(stringResource(R.string.uni_conflicts, clashes.joinToString(", ")), color = MaterialTheme.colorScheme.error)
             }
             items(lessons, key = { it.id }) { lesson ->
                 com.riyadmondol2006.taskfern.university.LessonRow(lesson, uniSettings.universityColor)

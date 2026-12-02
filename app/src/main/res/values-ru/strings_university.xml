@@ -20,4 +20,7 @@
     <item>Зелёный</item>
     <item>Оранжевый</item>
   </string-array>
+  <string name="uni_next_minutes">%1$s начнётся через %2$d мин</string>
+  <string name="uni_next_at">Следующая пара · %1$s · %2$s %3$s</string>
+  <string name="uni_conflicts">Пересекаются с парами: %1$s</string>
 </resources>

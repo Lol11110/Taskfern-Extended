@@ -66,6 +66,7 @@ fun UniversitySettings(s: Settings) {
                     UniversitySchedule.configure(context, c.settings.current())
                     UniversitySchedule.refreshNow(context)
                     LessonReminder.arm(context)
+                    c.widgets.refreshAll()
                     invalid = false
                 } catch (_: IllegalArgumentException) { invalid = true }
             }
@@ -93,4 +94,20 @@ fun LessonRow(lesson: Lesson, color: Int) {
         Text(listOfNotNull("${lesson.start}–${lesson.end}", lesson.lessonType, lesson.room, lesson.teacher,
             lesson.subgroup?.let { stringResource(R.string.uni_subgroup_value, it) }).joinToString(" · "))
     }, leadingContent = { Text(stringResource(R.string.uni_class), color = Color(color)) })
+}
+
+/** Class overlaps are derived from the current snapshots, so sync never edits the user's tasks. */
+internal fun overlappingTasks(tasks: List<com.riyadmondol2006.taskfern.data.db.TaskRow>, lessons: List<Lesson>, zone: ZoneId): List<String> {
+    val slots = lessons.map {
+        it.date.atTime(it.start).atZone(zone).toInstant() to it.date.atTime(it.end).atZone(zone).toInstant()
+    }
+    return tasks.map { it.task }.filter { task ->
+        val date = task.plannedDate ?: return@filter false
+        val start = task.startTime ?: return@filter false
+        val end = task.endTime ?: return@filter false
+        val taskZone = task.planZone?.let(ZoneId::of) ?: ZoneId.systemDefault()
+        val from = date.atTime(start).atZone(taskZone).toInstant()
+        val to = date.atTime(end).atZone(taskZone).toInstant()
+        slots.any { (begins, ends) -> from < ends && begins < to }
+    }.map { it.title }
 }

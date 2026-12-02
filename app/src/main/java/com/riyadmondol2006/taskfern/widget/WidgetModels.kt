@@ -5,6 +5,7 @@ import com.riyadmondol2006.taskfern.data.db.RoutineStepWithCheck
 import com.riyadmondol2006.taskfern.data.db.ShoppingItemEntity
 import com.riyadmondol2006.taskfern.data.db.TaskRow
 import com.riyadmondol2006.taskfern.data.repo.RoutineRepository
+import com.riyadmondol2006.taskfern.university.Lesson
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -39,7 +40,7 @@ data class TodayModel(
     val hiddenCount: Int get() = remaining - tasks.size
 }
 
-data class AgendaDay(val date: LocalDate, val tasks: List<WidgetTask>)
+data class AgendaDay(val date: LocalDate, val tasks: List<WidgetTask>, val lessons: List<Lesson> = emptyList())
 
 data class AgendaModel(
     val today: LocalDate,
@@ -62,6 +63,10 @@ sealed interface AgendaEntry {
 
     data class Task(val task: WidgetTask) : AgendaEntry {
         override val stableId: Long get() = task.id
+    }
+
+    data class Class(val lesson: Lesson, val index: Int) : AgendaEntry {
+        override val stableId: Long get() = Long.MIN_VALUE + index
     }
 
     data class NothingDue(val date: LocalDate) : AgendaEntry {
@@ -204,6 +209,7 @@ object WidgetModels {
         today: LocalDate,
         days: Int = AGENDA_DAYS,
         limit: Int = AGENDA_LIMIT,
+        lessons: List<Lesson> = emptyList(),
     ): AgendaModel {
         val last = today.plusDays((days - 1).toLong())
         val tasks = rows.asSequence()
@@ -214,18 +220,21 @@ object WidgetModels {
             .sortedWith(taskOrder)
             .toList()
         val byDay = tasks.take(limit).groupBy { it.dueDate }
-        val grouped = buildList {
-            add(AgendaDay(today, byDay[today].orEmpty()))
-            byDay.keys.filter { it != today }.sorted().forEach { add(AgendaDay(it, byDay.getValue(it))) }
+        val classes = lessons.filter { it.date in today..last }.take(limit).groupBy { it.date }
+        val grouped = (byDay.keys + classes.keys + today).sorted().map {
+            AgendaDay(it, byDay[it].orEmpty(), classes[it].orEmpty())
         }
-        return AgendaModel(today, overdueCount.coerceAtLeast(0), grouped, tasks.size)
+        return AgendaModel(today, overdueCount.coerceAtLeast(0), grouped, tasks.size + classes.values.sumOf { it.size })
     }
 
     fun agendaEntries(model: AgendaModel): List<AgendaEntry> = buildList {
+        var index = 0
         for (day in model.days) {
-            add(AgendaEntry.DayHeader(day.date, day.date == model.today, day.tasks.size))
-            if (day.tasks.isEmpty()) add(AgendaEntry.NothingDue(day.date))
-            day.tasks.forEach { add(AgendaEntry.Task(it)) }
+            val entries = day.tasks.map { AgendaEntry.Task(it) to it.dueTime } +
+                day.lessons.map { AgendaEntry.Class(it, index++) to it.start }
+            add(AgendaEntry.DayHeader(day.date, day.date == model.today, entries.size))
+            if (entries.isEmpty()) add(AgendaEntry.NothingDue(day.date))
+            entries.sortedWith(compareBy({ it.second == null }, { it.second })).forEach { add(it.first) }
         }
     }
 

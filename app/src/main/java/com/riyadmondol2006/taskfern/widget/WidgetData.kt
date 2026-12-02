@@ -34,7 +34,8 @@ internal object WidgetData {
         val last = today.plusDays((WidgetModels.AGENDA_DAYS - 1).toLong())
         val rows = tasks.observeDueBetween(today, last).first()
         val overdue = tasks.observeOverdueCount(today).first()
-        return WidgetModels.agenda(rows, overdue, today)
+        val lessons = container(context).university.period(today, last).first()
+        return WidgetModels.agenda(rows, overdue, today, lessons = lessons)
     }
 
     suspend fun quickAdd(context: Context, appWidgetId: Int): QuickAddModel {

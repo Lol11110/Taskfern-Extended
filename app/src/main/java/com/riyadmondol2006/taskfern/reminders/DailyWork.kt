@@ -45,7 +45,7 @@ object DailyWork {
         }
         val now = java.time.ZonedDateTime.now()
         var next = now.toLocalDate().atTime(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)).atZone(now.zone)
-        if (!next.isAfter(now)) next = next.plusDays(1)
+        if (!next.isAfter(now)) next = now.toLocalDate().plusDays(1).atTime(LocalTime.of(minuteOfDay / 60, minuteOfDay % 60)).atZone(now.zone)
         val request = OneTimeWorkRequestBuilder<DailyAgendaWorker>()
             .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS)
             .build()
@@ -71,8 +71,15 @@ class DailyAgendaWorker(context: Context, params: WorkerParameters) : CoroutineW
             val ctx = applicationContext
             val today = LocalDate.now()
             if (Notifications.canPost(ctx)) {
-                val lessons = c.university.period(today, today).first().map {
-                    AgendaItem(listOfNotNull(it.subject, it.lessonType, it.room, it.building).joinToString(" · "), it.start, it.end, true)
+                val zone = java.time.ZoneId.systemDefault()
+                val universityZone = c.university.zone()
+                val cached = c.university.period(today.minusDays(1), today.plusDays(1)).first()
+                val lessons = cached.mapNotNull {
+                    val start = it.date.atTime(it.start).atZone(universityZone).withZoneSameInstant(zone)
+                    val end = it.date.atTime(it.end).atZone(universityZone).withZoneSameInstant(zone)
+                    if (start.toLocalDate() != today) null
+                    else AgendaItem(listOfNotNull(it.subject, it.lessonType, it.room, it.building).joinToString(" · "),
+                        start.toLocalTime(), end.takeIf { value -> value.toLocalDate() == today }?.toLocalTime(), true)
                 }
                 val data = DayBriefing.build(today, java.time.ZoneId.systemDefault(),
                     c.tasks.observeOpenRows().first().map { it.task }, lessons)
@@ -88,6 +95,12 @@ class DailyAgendaWorker(context: Context, params: WorkerParameters) : CoroutineW
                     val time = listOfNotNull(item.start, item.end).joinToString("–") { Formatters.time(ctx, it) }
                     listOf(time, item.title).filter(String::isNotEmpty).joinToString(" · ")
                 })
+                val lastSync = cached.maxOfOrNull { it.updatedAt }
+                if (BriefSection.TIMELINE.name in settings.agendaSections && lastSync != null &&
+                    System.currentTimeMillis() - lastSync > java.time.Duration.ofHours(settings.universityHours.toLong()).toMillis()) {
+                    val lastDate = java.time.Instant.ofEpochMilli(lastSync).atZone(zone).toLocalDate()
+                    lines.add(0, ctx.getString(R.string.brief_cache_date, lastDate.toString()))
+                }
                 add(BriefSection.PRIORITY, data.high)
                 add(BriefSection.OVERDUE, data.overdue)
                 add(BriefSection.DEADLINES, data.deadlines)

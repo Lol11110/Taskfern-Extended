@@ -93,7 +93,7 @@ class LessonReminder : BroadcastReceiver() {
             val at = intent.getLongExtra("at", 0)
             for (lesson in c.university.period(day, day.plusDays(1)).first()) {
                 val start = lesson.date.atTime(lesson.start).atZone(zone).toInstant()
-                if (start.minusSeconds(s.universityReminder * 60L).toEpochMilli() != at || now >= start.plusSeconds(60)) continue
+                if (start.minusSeconds(s.universityReminder * 60L).toEpochMilli() != at || now >= start) continue
                 val title = listOfNotNull(lesson.room, lesson.subject).joinToString(" · ")
                 val detail = listOfNotNull("${lesson.start}–${lesson.end}", lesson.lessonType, lesson.building,
                     lesson.teacher, lesson.subgroup?.let { context.getString(R.string.uni_subgroup_value, it) }).joinToString(" · ")
