@@ -176,6 +176,10 @@ fun CalendarScreen(nav: AppNavigator) {
     val mode by vm.mode.collectAsStateWithLifecycle()
     val streaks by vm.streaks.collectAsStateWithLifecycle()
     var rescheduling by remember { mutableStateOf<TaskRow?>(null) }
+    val universityContainer = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.riyadmondol2006.taskfern.TaskfernApp).container
+    val lessons by remember(state.selected) { universityContainer.university.period(state.selected, state.selected) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
     TaskEventsEffect(vm)
 
     Scaffold(
@@ -232,7 +236,10 @@ fun CalendarScreen(nav: AppNavigator) {
             item(key = "day-h") {
                 SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size).takeIf { it > 0 })
             }
-            if (state.dayRows.isEmpty() && state.dayProjections.isEmpty()) {
+            items(lessons, key = { it.id }) { lesson ->
+                com.riyadmondol2006.taskfern.university.LessonRow(lesson, uniSettings.universityColor)
+            }
+            if (lessons.isEmpty() && state.dayRows.isEmpty() && state.dayProjections.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
                         title = stringResource(R.string.calendar_day_empty_title),

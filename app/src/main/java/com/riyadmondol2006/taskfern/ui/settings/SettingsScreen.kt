@@ -234,6 +234,8 @@ fun SettingsScreen(nav: AppNavigator) {
         val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val dynamicOn = dynamicAvailable && s.dynamicColor
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            item { com.riyadmondol2006.taskfern.university.UniversitySettings(s) }
+            item { com.riyadmondol2006.taskfern.university.SubjectBrowser(nav) }
             // ---- Appearance ------------------------------------------------------------------------------------------
             item {
                 SettingsGroup(stringResource(R.string.settings_section_appearance)) {

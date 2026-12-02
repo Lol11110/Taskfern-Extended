@@ -45,6 +45,7 @@ data class PlanEvent(
     val id: String,
     val source: String,
     val readOnly: Boolean,
+    val timezone: String? = null,
     val subject: String,
     val date: String,
     val startTime: String,
@@ -108,6 +109,7 @@ object PlanCodec {
         for (event in file.events) {
             listOfNotNull(event.id, event.source, event.subject, event.room, event.building,
                 event.lessonType, event.teacher, event.subgroup).forEach(::label)
+            require(event.timezone == null || event.timezone in ZoneId.getAvailableZoneIds()) { "events.timezone" }
             require(event.readOnly) { "events.readOnly" }
             interval(event.date, event.startTime, event.endTime)
         }

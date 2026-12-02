@@ -89,6 +89,10 @@ fun TodayScreen(nav: AppNavigator) {
     val lists by vm.lists.collectAsStateWithLifecycle()
     val streaks by vm.streaks.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val universityContainer = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.riyadmondol2006.taskfern.TaskfernApp).container
+    val lessons by remember(state.date) { universityContainer.university.period(state.date, state.date) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
     TaskEventsEffect(vm)
 
     var notificationsAllowed by remember { mutableStateOf(true) }
@@ -147,6 +151,9 @@ fun TodayScreen(nav: AppNavigator) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "header") { TodayHeader(state) }
+            items(lessons, key = { it.id }) { lesson ->
+                com.riyadmondol2006.taskfern.university.LessonRow(lesson, uniSettings.universityColor)
+            }
 
             if (!notificationsAllowed && state.hasReminders) {
                 item(key = "notif-banner") {

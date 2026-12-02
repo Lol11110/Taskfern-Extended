@@ -1,0 +1,23 @@
+<resources>
+  <string name="uni_title">University schedule</string>
+  <string name="uni_provider">Kazan National Research Technological University (KNRTU)</string>
+  <string name="uni_group">Group</string>
+  <string name="uni_faculty">Faculty ID from KNRTU catalogue</string>
+  <string name="uni_subgroup">Subgroup (0 = all)</string>
+  <string name="uni_zone">Time zone</string>
+  <string name="uni_hours">Sync interval in hours</string>
+  <string name="uni_minutes">Reminder in minutes (−1 = off)</string>
+  <string name="uni_auto">Sync automatically</string>
+  <string name="uni_sync">Save and refresh</string>
+  <string name="uni_invalid">Check the group, time zone and intervals.</string>
+  <string name="uni_last">Last successful update: %1$s</string>
+  <string name="uni_loading">Updating timetable…</string>
+  <string name="uni_failed">Update failed. Showing the saved timetable.</string>
+  <string name="uni_class">Class</string>
+  <string name="uni_subgroup_value">Subgroup %1$s</string>
+  <string-array name="uni_colors">
+    <item>Purple</item>
+    <item>Green</item>
+    <item>Orange</item>
+  </string-array>
+</resources>

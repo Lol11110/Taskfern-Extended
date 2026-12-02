@@ -1,6 +1,8 @@
 package com.riyadmondol2006.taskfern.plan
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.flow.first
+import com.riyadmondol2006.taskfern.university.UniversitySchedule
 import com.riyadmondol2006.taskfern.data.db.*
 import com.riyadmondol2006.taskfern.data.repo.DataEvents
 import java.time.Instant
@@ -29,7 +31,8 @@ private fun PlanTask.slot(zone: String): Slot? {
     return Slot(id, day.atTime(from).atZone(tz).toInstant(), day.atTime(to).atZone(tz).toInstant())
 }
 
-class PlanRepository(private val db: TaskfernDatabase, private val events: DataEvents) {
+class PlanRepository(private val db: TaskfernDatabase, private val events: DataEvents,
+                     private val university: UniversitySchedule? = null) {
     private val dao = db.taskDao()
 
     private data class Stored(val entity: TaskEntity, val task: PlanTask)
@@ -64,7 +67,11 @@ class PlanRepository(private val db: TaskfernDatabase, private val events: DataE
                 task.copy(id = id)
             }
         }
-        PlanFile("taskfern-plan", 1, ZoneId.systemDefault().id, tasks)
+        val lessons = university?.period(from ?: LocalDate.of(1,1,1), to ?: LocalDate.of(9999,12,31))?.first().orEmpty()
+        val universityZone = university?.zone()?.id
+        val schedule = lessons.map { PlanEvent(it.id, it.source, true, universityZone, it.subject, it.date.toString(), it.start.toString(),
+            it.end.toString(), it.room, it.building, it.lessonType, it.teacher, it.subgroup) }
+        PlanFile("taskfern-plan", 1, ZoneId.systemDefault().id, tasks, schedule)
     }
 
     suspend fun preview(file: PlanFile): PlanPreview = db.withTransaction {
@@ -76,7 +83,14 @@ class PlanRepository(private val db: TaskfernDatabase, private val events: DataE
             it.copy(timezone = it.timezone ?: file.timezone, description = it.description?.ifEmpty { null },
                 reminders = it.reminders.sortedDescending(), tags = TaskEntity.tagsFromColumn(TaskEntity.tagsToColumn(it.tags)))
         }
-        val slots = (localSlots + proposed.filterNot { it.completed }.mapNotNull { it.slot(file.timezone) }).sortedBy { it.start }
+        val uniZone = university?.zone()
+        val days = proposed.mapNotNull { it.date?.let(LocalDate::parse) }
+        val classSlots = if (university == null || uniZone == null || days.isEmpty()) emptyList() else {
+            university.period(days.min().minusDays(1), days.max().plusDays(1)).first().map {
+                Slot(it.id, it.date.atTime(it.start).atZone(uniZone).toInstant(), it.date.atTime(it.end).atZone(uniZone).toInstant())
+            }
+        }
+        val slots = (localSlots + classSlots + proposed.filterNot { it.completed }.mapNotNull { it.slot(file.timezone) }).sortedBy { it.start }
         PlanPreview(file.timezone, proposed.map { task ->
             val old = byId[task.id]
             val slot = task.slot(file.timezone)

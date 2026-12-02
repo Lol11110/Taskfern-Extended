@@ -71,8 +71,11 @@ class DailyAgendaWorker(context: Context, params: WorkerParameters) : CoroutineW
             val ctx = applicationContext
             val today = LocalDate.now()
             if (Notifications.canPost(ctx)) {
+                val lessons = c.university.period(today, today).first().map {
+                    AgendaItem(listOfNotNull(it.subject, it.lessonType, it.room, it.building).joinToString(" · "), it.start, it.end, true)
+                }
                 val data = DayBriefing.build(today, java.time.ZoneId.systemDefault(),
-                    c.tasks.observeOpenRows().first().map { it.task })
+                    c.tasks.observeOpenRows().first().map { it.task }, lessons)
                 val sections = ctx.resources.getStringArray(R.array.brief_sections)
                 val lines = mutableListOf<String>()
                 fun add(section: BriefSection, entries: List<String>) {

@@ -3,8 +3,7 @@
 Taskfern is built to keep your plans on your phone.
 
 - **No account, no sign-in.** There is nothing to register.
-- **One optional network request: the update check.** Taskfern has Android's `INTERNET` permission only to check
-  for new versions. On the first start of a release build it asks whether to check automatically; nothing is sent
+- **Optional update check.** Taskfern can check for new versions. On the first start of a release build it asks whether to check automatically; nothing is sent
   until you agree. When it is on, the app makes **one HTTPS request to `api.github.com` at most once a day** to read
   the newest release of https://github.com/riyadmondol2006/Taskfern (its version number, release notes and download
   link). The request carries only standard headers (including a `Taskfern/<version>` user agent): no account, no
@@ -13,7 +12,8 @@ Taskfern is built to keep your plans on your phone.
   *Settings → Updates → Check now* makes the same request when you tap it. Turn automatic checks off any time in
   *Settings → Updates*. Taskfern never downloads or installs an update itself: **Download** opens the file in your
   browser.
-- **No other network use.** A build check fails if any dependency adds network-state, Wi-Fi-state, broad storage or
+- **Optional university timetable.** Saving the university configuration requests the selected group and semester weeks from www.kstu.ru over HTTPS. If automatic sync is enabled, WorkManager repeats the request at the selected interval. The university receives the group identifier, requested dates and IP address. Personal tasks stay on the device.
+- **App permissions.** A build check fails if any dependency adds network-state, Wi-Fi-state, broad storage or
   advertising-ID permissions.
 - **No ads, analytics, crash reporters or trackers.** No Google Play services or Firebase are included.
 - **Your data stays local.** Tasks, lists, shopping lists, routines, templates and settings are stored in the app's
@@ -33,6 +33,6 @@ Permissions Taskfern asks for:
 | Notifications | To show reminders, routine nudges, the optional daily agenda and focus-timer alerts |
 | Alarms & reminders (exact alarms) | To deliver a reminder at the minute you chose; without it reminders may arrive a few minutes late |
 | Run at startup | To re-arm your reminders after the phone restarts |
-| Internet (granted at install, no prompt) | Only for the optional update check described above |
+| Internet (granted at install, no prompt) | Optional release checks and KNRTU timetable downloads |
 
 If you have questions, open an issue at https://github.com/riyadmondol2006/Taskfern/issues.

@@ -113,6 +113,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
             val catchUp = action == Intent.ACTION_BOOT_COMPLETED ||
                 action == Intent.ACTION_MY_PACKAGE_REPLACED
             c.reminders.rescheduleAll(catchUp = catchUp)
+            com.riyadmondol2006.taskfern.university.LessonReminder.arm(context)
             c.scheduleDailyWork()
             c.widgets.refreshAll()
         }

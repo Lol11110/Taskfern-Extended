@@ -55,7 +55,8 @@ class AppContainer(context: Context) {
         }
     }
 
-    val plans by lazy { com.riyadmondol2006.taskfern.plan.PlanRepository(database, events) }
+    val university by lazy { com.riyadmondol2006.taskfern.university.UniversitySchedule(database, settings) }
+    val plans by lazy { com.riyadmondol2006.taskfern.plan.PlanRepository(database, events, university) }
     val tasks: TaskRepository by lazy { TaskRepository(database, events) }
     val shopping: ShoppingRepository by lazy { ShoppingRepository(database, events) }
     val routines: RoutineRepository by lazy { RoutineRepository(database, events) }

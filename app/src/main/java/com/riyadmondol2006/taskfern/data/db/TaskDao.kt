@@ -288,6 +288,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY id")
     suspend fun exportTasks(): List<TaskEntity>
 
+    @Query("SELECT * FROM tasks WHERE deleted_at IS NULL AND (subject IS NOT NULL OR task_type IS NOT NULL) ORDER BY is_completed, due_date IS NULL, due_date, title")
+    fun academicTasks(): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM subtasks ORDER BY id")
     suspend fun exportSubtasks(): List<SubtaskEntity>
 

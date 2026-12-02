@@ -1,0 +1,22 @@
+<resources>
+  <string name="academic_subject">Subject</string>
+  <string name="academic_type">Task type</string>
+  <string name="academic_none">None</string>
+  <string name="academic_catalogue">Subjects and coursework</string>
+  <string name="academic_all">All</string>
+  <string name="academic_done">Completed work</string>
+  <string name="academic_active">Active work</string>
+  <string-array name="academic_types">
+    <item>Homework</item>
+    <item>Lab</item>
+    <item>Lab defense</item>
+    <item>Practice</item>
+    <item>Coursework</item>
+    <item>Test</item>
+    <item>Credit</item>
+    <item>Exam</item>
+    <item>Exam preparation</item>
+    <item>Credit preparation</item>
+    <item>Other</item>
+  </string-array>
+</resources>

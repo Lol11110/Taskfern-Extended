@@ -167,6 +167,8 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
     }
     var date by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     /** Scope of a date picked from the menu: a day, or a week/month/year plan. */
+    var subject by rememberSaveable { mutableStateOf<String?>(null) }
+    var academicType by rememberSaveable { mutableStateOf<String?>(null) }
     var dateScope by rememberSaveable { mutableIntStateOf(DueScope.DAY) }
     var dateCleared by rememberSaveable { mutableStateOf(false) }
     var time by rememberSaveable { mutableStateOf<LocalTime?>(null) }
@@ -212,7 +214,7 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
         if (effReminder) askNotifications()
         vm.add(
             TaskDraft(
-                title = title,
+                title = title, subject = subject, taskType = academicType,
                 listId = listId,
                 priority = effPriority,
                 dueDate = effDate,
@@ -268,6 +270,8 @@ fun QuickAddContent(defaults: QuickAddDefaults, onClose: () -> Unit, modifier: M
                 Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.action_add_task))
             }
         }
+
+        com.riyadmondol2006.taskfern.university.SubjectFields(subject, academicType, { subject = it }, { academicType = it })
 
         // What the smart parser understood, shown before saving. Tapping the chip turns parsing off for this entry.
         AnimatedVisibility(parsed.hasMatches || !smartParsing && text.isNotBlank()) {

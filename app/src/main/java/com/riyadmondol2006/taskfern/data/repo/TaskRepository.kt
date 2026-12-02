@@ -41,6 +41,8 @@ data class TaskDraft(
     /** Minutes before the due moment; empty = no reminder. */
     val reminderOffsets: List<Int> = emptyList(),
     val subtasks: List<String> = emptyList(),
+    val subject: String? = null,
+    val taskType: String? = null,
 )
 
 /** Everything needed to put a task back exactly as it was before it was completed. */
@@ -147,7 +149,7 @@ class TaskRepository(
             val id = dao.insert(
                 TaskEntity(
                     listId = draft.listId?.takeIf { dao.getList(it) != null },
-                    title = title,
+                    title = title, subject = draft.subject, taskType = draft.taskType,
                     notes = draft.notes.trim(),
                     priority = draft.priority.coerceIn(0, 3),
                     dueDate = due,
@@ -190,7 +192,8 @@ class TaskRepository(
             val scheduleChanged = due != old.dueDate || rule?.copy(paused = false) != old.recurrence?.copy(paused = false)
             dao.update(
                 old.copy(
-                    title = title,
+                    subjectId = old.subjectId.takeIf { old.subject == draft.subject },
+                    title = title, subject = draft.subject, taskType = draft.taskType,
                     notes = draft.notes.trim(),
                     listId = draft.listId?.takeIf { dao.getList(it) != null },
                     priority = draft.priority.coerceIn(0, 3),
@@ -210,7 +213,7 @@ class TaskRepository(
                 ),
             )
             dao.clearReminders(id)
-            if (due != null && draft.reminderOffsets.isNotEmpty()) {
+            if ((due != null || old.plannedDate != null) && draft.reminderOffsets.isNotEmpty()) {
                 dao.insertReminders(draft.reminderOffsets.distinct().map { ReminderEntity(taskId = id, offsetMinutes = it) })
             }
         }

@@ -18,6 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [
         TaskListEntity::class,
+        com.riyadmondol2006.taskfern.university.Lesson::class,
         TaskEntity::class,
         SubtaskEntity::class,
         ReminderEntity::class,
@@ -37,6 +38,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 )
 @TypeConverters(Converters::class)
 abstract class TaskfernDatabase : RoomDatabase() {
+    abstract fun universityDao(): com.riyadmondol2006.taskfern.university.UniversityDao
     abstract fun taskDao(): TaskDao
     abstract fun shoppingDao(): ShoppingDao
     abstract fun routineDao(): RoutineDao
@@ -45,7 +47,7 @@ abstract class TaskfernDatabase : RoomDatabase() {
     abstract fun widgetConfigDao(): WidgetConfigDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "taskfern.db"
 
         /** 1 → 2: tasks can be planned for a week, month or year (`due_scope`, 0 = a single day). */
@@ -69,8 +71,18 @@ abstract class TaskfernDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE university_events (
+                    id TEXT NOT NULL PRIMARY KEY, source TEXT NOT NULL, groupName TEXT NOT NULL, subject TEXT NOT NULL,
+                    lessonType TEXT, teacher TEXT, building TEXT, room TEXT, date INTEGER NOT NULL, start INTEGER NOT NULL,
+                    end INTEGER NOT NULL, subgroup TEXT, weekType TEXT, status TEXT NOT NULL, updatedAt INTEGER NOT NULL)""")
+                db.execSQL("CREATE INDEX index_university_events_groupName_date ON university_events(groupName, date)")
+            }
+        }
+
         /** Every migration ever shipped, oldest first. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         fun build(context: Context, inMemory: Boolean = false): TaskfernDatabase {
             val builder = if (inMemory) {

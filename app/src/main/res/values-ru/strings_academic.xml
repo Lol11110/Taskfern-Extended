@@ -1,0 +1,22 @@
+<resources>
+  <string name="academic_subject">Предмет</string>
+  <string name="academic_type">Тип задачи</string>
+  <string name="academic_none">Без привязки</string>
+  <string name="academic_catalogue">Предметы и учебные работы</string>
+  <string name="academic_all">Все</string>
+  <string name="academic_done">Завершённые работы</string>
+  <string name="academic_active">Активные работы</string>
+  <string-array name="academic_types">
+    <item>Домашнее задание</item>
+    <item>Лабораторная работа</item>
+    <item>Защита лабораторной</item>
+    <item>Практическая работа</item>
+    <item>Курсовая работа</item>
+    <item>Контрольная работа</item>
+    <item>Зачёт</item>
+    <item>Экзамен</item>
+    <item>Подготовка к экзамену</item>
+    <item>Подготовка к зачёту</item>
+    <item>Другое</item>
+  </string-array>
+</resources>

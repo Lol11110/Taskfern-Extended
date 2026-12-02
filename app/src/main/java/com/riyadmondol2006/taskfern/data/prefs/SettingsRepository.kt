@@ -36,6 +36,14 @@ data class Settings(
     val dailyAgendaMinutes: Int = 7 * 60,
     val agendaPrivate: Boolean = true,
     val agendaSections: Set<String> = com.riyadmondol2006.taskfern.reminders.BriefSection.entries.map { it.name }.toSet(),
+    val universityGroup: String = "861-912",
+    val universityFaculty: Int = 320,
+    val universitySubgroup: String = "0",
+    val universityZone: String = "Europe/Moscow",
+    val universityEnabled: Boolean = false,
+    val universityHours: Int = 24,
+    val universityReminder: Int = 15,
+    val universityColor: Int = 0xff6750a4.toInt(),
     val weekStartsMonday: Boolean = true,
     val showCompletedToday: Boolean = true,
     val taskSort: TaskSort = TaskSort.SMART,
@@ -77,6 +85,14 @@ class SettingsRepository(private val context: Context) {
         val agendaSections = androidx.datastore.preferences.core.stringSetPreferencesKey("agenda_sections")
         val agendaDelivered = longPreferencesKey("agenda_delivered_day")
         val agendaMinutes = intPreferencesKey("daily_agenda_minutes")
+        val universityGroup = stringPreferencesKey("universityGroup")
+        val universityFaculty = intPreferencesKey("universityFaculty")
+        val universitySubgroup = stringPreferencesKey("universitySubgroup")
+        val universityZone = stringPreferencesKey("universityZone")
+        val universityEnabled = booleanPreferencesKey("universityEnabled")
+        val universityHours = intPreferencesKey("universityHours")
+        val universityReminder = intPreferencesKey("universityReminder")
+        val universityColor = intPreferencesKey("universityColor")
         val weekStartsMonday = booleanPreferencesKey("week_starts_monday")
         val showCompletedToday = booleanPreferencesKey("show_completed_today")
         val taskSort = stringPreferencesKey("task_sort")
@@ -108,6 +124,14 @@ class SettingsRepository(private val context: Context) {
             agendaPrivate = p[Keys.agendaPrivate] ?: d.agendaPrivate,
             agendaSections = p[Keys.agendaSections] ?: d.agendaSections,
             dailyAgendaMinutes = p[Keys.agendaMinutes] ?: d.dailyAgendaMinutes,
+            universityGroup = p[Keys.universityGroup] ?: d.universityGroup,
+            universityFaculty = p[Keys.universityFaculty] ?: d.universityFaculty,
+            universitySubgroup = p[Keys.universitySubgroup] ?: d.universitySubgroup,
+            universityZone = p[Keys.universityZone] ?: d.universityZone,
+            universityEnabled = p[Keys.universityEnabled] ?: d.universityEnabled,
+            universityHours = p[Keys.universityHours] ?: d.universityHours,
+            universityReminder = p[Keys.universityReminder] ?: d.universityReminder,
+            universityColor = p[Keys.universityColor] ?: d.universityColor,
             weekStartsMonday = p[Keys.weekStartsMonday] ?: d.weekStartsMonday,
             showCompletedToday = p[Keys.showCompletedToday] ?: d.showCompletedToday,
             taskSort = p[Keys.taskSort]?.let { runCatching { TaskSort.valueOf(it) }.getOrNull() } ?: d.taskSort,
@@ -127,6 +151,21 @@ class SettingsRepository(private val context: Context) {
     }.distinctUntilChanged()
 
     suspend fun current(): Settings = settings.first()
+
+    suspend fun setUniversity(group: String, faculty: Int, subgroup: String, zone: String, auto: Boolean, hours: Int, reminder: Int, color: Int) {
+        require(group.isNotBlank() && faculty > 0 && subgroup.toInt() >= 0 && zone in java.time.ZoneId.getAvailableZoneIds())
+        require(hours in 1..168 && reminder in -1..1440)
+        context.dataStore.edit {
+            it[Keys.universityGroup] = group.trim()
+            it[Keys.universityFaculty] = faculty
+            it[Keys.universitySubgroup] = subgroup
+            it[Keys.universityZone] = zone
+            it[Keys.universityEnabled] = auto
+            it[Keys.universityHours] = hours
+            it[Keys.universityReminder] = reminder
+            it[Keys.universityColor] = color
+        }
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) = context.dataStore.edit { it[Keys.themeMode] = mode.name }
     suspend fun setAmoledBlack(value: Boolean) = context.dataStore.edit { it[Keys.amoled] = value }

@@ -84,6 +84,7 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".university.LessonReminder" android:exported="false" />
         <receiver android:name=".reminders.ReminderReceiver" android:exported="false" />
         <receiver android:name=".reminders.NotificationActionReceiver" android:exported="false" />
         <receiver android:name=".reminders.SystemEventsReceiver" android:exported="true">
