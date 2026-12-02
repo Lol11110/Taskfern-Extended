@@ -7,7 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.*
@@ -30,6 +30,14 @@ import com.riyadmondol2006.taskfern.data.prefs.Settings
 import com.riyadmondol2006.taskfern.reminders.AgendaItem
 import com.riyadmondol2006.taskfern.reminders.DayBriefing
 import com.riyadmondol2006.taskfern.ui.common.Formatters
+import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
+import com.riyadmondol2006.taskfern.ui.theme.GlassSurface
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
+import com.riyadmondol2006.taskfern.ui.theme.glassModalColor
+import com.riyadmondol2006.taskfern.ui.theme.glassPlate
+import androidx.compose.ui.res.pluralStringResource
+import java.time.Duration
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -47,6 +55,7 @@ internal fun UniversityDay(
     select: (LocalDate) -> Unit,
 ) {
     val context = LocalContext.current
+    val glass = LocalGlass.current
     val zone = remember(settings.universityZone) { ZoneId.of(settings.universityZone) }
     val now by produceState(Instant.now()) {
         while (true) {
@@ -55,53 +64,87 @@ internal fun UniversityDay(
             delay(60_000 - current % 60_000)
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { select(date.minusDays(1)) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.uni_previous_day))
-            }
-            Column(Modifier.weight(1f)) {
-                val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-                Text(DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(date), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.uni_group_label, settings.universityGroup), style = MaterialTheme.typography.labelMedium)
-            }
-            if (date != today) TextButton(onClick = { select(today) }) { Text(stringResource(R.string.uni_today)) }
-            IconButton(onClick = { select(date.plusDays(1)) }) {
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.uni_next_day))
-            }
-        }
-        if (date == today) {
-            val next = nextActiveLesson(upcoming, settings.universitySubgroup, zone, now)
-            if (next != null) {
-                val remaining = java.time.Duration.between(now, next.date.atTime(next.start).atZone(zone).toInstant())
-                val minutes = (remaining.seconds + 59).div(60).coerceAtLeast(1)
-                val label = if (minutes < 60) stringResource(R.string.uni_next_minutes, next.subject, minutes)
-                    else stringResource(R.string.uni_next_at, next.subject, Formatters.shortDate(next.date), Formatters.time(context, next.start))
-                Text(label, Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        AnimatedContent(date, label = "class day") { day ->
-            val rows = lessons.filter { it.date == day }
-            val active = rows.filter { it.isActiveFor(settings.universitySubgroup) }
-            val free = DayBriefing.build(day, zone, tasks.map { it.task },
-                active.map { AgendaItem(it.subject, it.start, it.end, true) }).displayedFree(settings.freeTimeMinimum)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (rows.isEmpty()) Text(stringResource(R.string.uni_no_classes), Modifier.padding(horizontal = 8.dp))
-                rows.forEach { lesson ->
-                    key(lesson.id) { LessonCard(lesson, settings, zone, now) }
+    val dayRows = lessons.filter { it.date == date }
+    val activeCount = dayRows.count { it.isActiveFor(settings.universitySubgroup) }
+    val content: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(if (glass.enabled) 11.dp else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(if (glass.enabled) glass.spacing else 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!glass.enabled) IconButton(onClick = { select(date.minusDays(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.uni_previous_day))
                 }
-                if (free.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.uni_free_intervals, free.joinToString(" · ") { (start, end) ->
-                            "${Formatters.time(context, start)}–${Formatters.time(context, end)}"
-                        }),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
+                Column(Modifier.weight(1f)) {
+                    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+                    if (glass.enabled) {
+                        Text(stringResource(R.string.glass_schedule), style = MaterialTheme.typography.titleLarge)
+                        Text("${settings.universityGroup} · ${pluralStringResource(R.plurals.glass_class_count, activeCount, activeCount)}",
+                            color = glass.secondary, style = MaterialTheme.typography.labelMedium)
+                        Text(DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(date),
+                            color = glass.secondary, style = MaterialTheme.typography.labelSmall)
+                    } else {
+                        Text(DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(date), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.uni_group_label, settings.universityGroup), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                if (!glass.enabled && date != today) TextButton(onClick = { select(today) }) { Text(stringResource(R.string.uni_today)) }
+                if (glass.enabled) GlassIconButton(onClick = { select(date.minusDays(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, stringResource(R.string.uni_previous_day))
+                }
+                GlassIconButton(onClick = { select(date.plusDays(1)) }) {
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, stringResource(R.string.uni_next_day))
+                }
+            }
+            if (glass.enabled && date != today) TextButton(onClick = { select(today) }) { Text(stringResource(R.string.uni_today)) }
+            val current = dayRows.any { it.isActiveFor(settings.universitySubgroup) &&
+                now >= it.date.atTime(it.start).atZone(zone).toInstant() && now < it.date.atTime(it.end).atZone(zone).toInstant() }
+            if (date == today && (!glass.enabled || !current)) {
+                val next = nextActiveLesson(upcoming, settings.universitySubgroup, zone, now)
+                if (next != null) {
+                    val remaining = Duration.between(now, next.date.atTime(next.start).atZone(zone).toInstant())
+                    val minutes = (remaining.seconds + 59).div(60).coerceAtLeast(1)
+                    val label = if (minutes < 60) stringResource(R.string.uni_next_minutes, next.subject, minutes)
+                        else stringResource(R.string.uni_next_at, next.subject, Formatters.shortDate(next.date), Formatters.time(context, next.start))
+                    Text(label, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            AnimatedContent(date, label = "class day") { day ->
+                val rows = lessons.filter { it.date == day }
+                val active = rows.filter { it.isActiveFor(settings.universitySubgroup) }
+                val briefing = remember(day, zone, tasks, active) {
+                    DayBriefing.build(day, zone, tasks.map { it.task }, active.map { AgendaItem(it.subject, it.start, it.end, true) })
+                }
+                val free = briefing.displayedFree(settings.freeTimeMinimum)
+                val trailing = briefing.timeline.mapNotNull { it.end ?: it.start }.maxOrNull()?.takeIf {
+                    val endOfDay = day.plusDays(1).atStartOfDay(zone)
+                    Duration.between(day.atTime(it).atZone(zone), endOfDay).toMinutes() >= settings.freeTimeMinimum.coerceAtLeast(1)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(if (glass.enabled) 7.dp else 4.dp)) {
+                    if (rows.isEmpty()) Text(stringResource(R.string.uni_no_classes), Modifier.padding(horizontal = 8.dp))
+                    var previous = java.time.LocalTime.MIN
+                    rows.forEach { lesson ->
+                        if (glass.enabled) free.filter { it.second > previous && it.second <= lesson.start }
+                            .forEach { (start, end) -> FreeHint(stringResource(R.string.uni_free_intervals,
+                                "${Formatters.time(context, start)}–${Formatters.time(context, end)}")) }
+                        key(lesson.id) { LessonCard(lesson, settings, zone, now) }
+                        previous = lesson.start
+                    }
+                    val rest = if (glass.enabled) free.filter { it.second > previous } else free
+                    if (rest.isNotEmpty()) FreeHint(stringResource(R.string.uni_free_intervals,
+                        rest.joinToString(" · ") { (start, end) -> "${Formatters.time(context, start)}–${Formatters.time(context, end)}" }))
+                    if (glass.enabled && trailing != null) FreeHint(stringResource(R.string.glass_free_after, Formatters.time(context, trailing)))
                 }
             }
         }
     }
+    if (glass.enabled) GlassSurface(Modifier.fillMaxWidth(), content) else content()
+}
+
+@Composable
+private fun FreeHint(label: String) {
+    Text(label, Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -114,8 +157,21 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
     val past = now >= end
     val muted = (!belongs && settings.dimOtherSubgroups) || past || lesson.status != "scheduled"
     val colors = MaterialTheme.colorScheme
+    val glass = LocalGlass.current
     val clockWidth = (64 * LocalDensity.current.fontScale).coerceIn(64f, 104f).dp
-    val accent = if (muted) colors.onSurfaceVariant else Color(settings.universityColor)
+    val accent = if (glass.enabled) when {
+        running -> glass.activeText
+        lesson.status == "cancelled" -> glass.cancelledText
+        muted -> glass.mutedText
+        else -> glass.secondary
+    } else if (muted) colors.onSurfaceVariant else Color(settings.universityColor)
+    val fill = when {
+        running -> glass.active
+        lesson.status == "cancelled" -> glass.cancelled
+        muted -> glass.muted
+        else -> glass.card
+    }
+    val rim = if (running || lesson.status == "cancelled") accent.copy(alpha = 0.26f) else glass.border
     val tag = when {
         lesson.status == "cancelled" -> R.string.uni_cancelled
         lesson.status == "moved" -> R.string.uni_moved
@@ -125,9 +181,11 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
         past -> R.string.uni_ended
         else -> null
     }
-    val metadata = listOfNotNull(lesson.room, lesson.building?.let { stringResource(R.string.uni_building, it) }, lesson.lessonType,
-        lesson.subgroup?.let { stringResource(R.string.uni_subgroup_value, it) }).joinToString(" · ")
-    val tagText = tag?.let { stringResource(it) }
+    val metadata = listOfNotNull(lesson.room, lesson.building?.takeUnless { glass.enabled && lesson.room?.startsWith("$it-") == true }?.let { stringResource(R.string.uni_building, it) }, lesson.lessonType,
+        lesson.subgroup?.takeUnless { glass.enabled && !belongs }?.let { stringResource(if (glass.enabled) R.string.glass_subgroup else R.string.uni_subgroup_value, it) }).joinToString(" · ")
+    val tagText = if (glass.enabled && tag == R.string.uni_other_subgroup) {
+        "${stringResource(tag)} · ${lesson.subgroup.orEmpty()}"
+    } else tag?.let { stringResource(it) }
     var details by rememberSaveable(lesson.id) { mutableStateOf(false) }
     val progress by animateFloatAsState(
         if (running) ((now.epochSecond - start.epochSecond).toFloat() /
@@ -136,37 +194,51 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
     )
     Surface(
         onClick = { details = true },
-        color = if (running) colors.secondaryContainer else if (muted) colors.surfaceContainerLow else colors.surfaceContainer,
-        contentColor = if (muted) colors.onSurfaceVariant else colors.onSurface,
-        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().glassPlate(glass, fill.copy(alpha = glass.plateAlpha), glass.cardRadius, rim),
+        color = if (glass.enabled) Color.Transparent else if (running) colors.secondaryContainer else if (muted) colors.surfaceContainerLow else colors.surfaceContainer,
+        contentColor = if (glass.enabled && muted) glass.mutedText else if (muted) colors.onSurfaceVariant else colors.onSurface,
+        shape = RoundedCornerShape(if (glass.enabled) glass.cardRadius else 14.dp),
     ) {
         Column {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 Column(Modifier.width(clockWidth), horizontalAlignment = Alignment.Start) {
                     Text(Formatters.time(context, lesson.start), style = MaterialTheme.typography.labelLarge)
-                    Text(Formatters.time(context, lesson.end), style = MaterialTheme.typography.labelMedium)
+                    Text(Formatters.time(context, lesson.end), style = MaterialTheme.typography.labelMedium,
+                        color = if (glass.enabled && !muted) glass.secondary else LocalContentColor.current)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(lesson.subject, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (metadata.isNotEmpty()) Text(metadata, style = MaterialTheme.typography.bodySmall)
-                    lesson.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    tagText?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+                    val secondary = if (glass.enabled && !muted) glass.secondary else LocalContentColor.current
+                    if (metadata.isNotEmpty()) Text(metadata, style = MaterialTheme.typography.bodySmall, color = secondary)
+                    lesson.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = secondary) }
+                    if (!running || !glass.enabled) tagText?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = if (lesson.status == "cancelled" && glass.enabled) accent else LocalContentColor.current) }
                 }
                 val icon = when (lesson.lessonType?.uppercase()) {
                     "ЛР", "ЛАБ" -> Icons.Outlined.Science
                     "ЛЕКЦ" -> Icons.Outlined.School
-                    else -> Icons.Outlined.Event
+                    else -> Icons.Outlined.MenuBook
                 }
                 Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = accent)
             }
-            if (running) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            if (running && glass.enabled) {
+                val minutes = (Duration.between(now, end).seconds + 59).div(60).coerceAtLeast(1)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.uni_in_progress), color = accent, style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.glass_minutes, minutes), color = accent, style = MaterialTheme.typography.labelMedium)
+                }
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(11.dp, 5.dp).height(3.dp),
+                    color = accent, trackColor = accent.copy(alpha = 0.16f), drawStopIndicator = {})
+            } else if (running) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
         }
     }
     val scope = rememberCoroutineScope()
     if (details) AlertDialog(
         onDismissRequest = { details = false },
+        containerColor = glassModalColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.glassPlate(glass, glass.raised, glass.panelRadius),
         title = { Text(lesson.subject) },
         text = {
+            GlassWindowBlur()
             Text(listOfNotNull(
                 "${Formatters.time(context, lesson.start)}–${Formatters.time(context, lesson.end)}",
                 metadata.ifEmpty { null }, lesson.teacher, tagText,

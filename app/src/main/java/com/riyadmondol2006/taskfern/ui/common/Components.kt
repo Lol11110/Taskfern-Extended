@@ -81,6 +81,10 @@ import androidx.compose.ui.unit.dp
 import com.riyadmondol2006.taskfern.R
 import com.riyadmondol2006.taskfern.data.db.Priority
 import com.riyadmondol2006.taskfern.data.db.TaskRow
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
+import com.riyadmondol2006.taskfern.ui.theme.glassModalColor
+import com.riyadmondol2006.taskfern.ui.theme.glassPlate
 import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -213,13 +217,17 @@ fun TaskItem(
     var subtasksOpen by rememberSaveable(t.id) { mutableStateOf(false) }
     val canExpand = subtasks != null && row.subtaskTotal > 0 && !selectionMode
 
+    val glass = LocalGlass.current
+    val taskShape = if (glass.enabled) androidx.compose.foundation.shape.RoundedCornerShape(glass.cardRadius) else MaterialTheme.shapes.medium
+    val taskFill = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
     val content: @Composable () -> Unit = {
         Surface(
-            color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = MaterialTheme.shapes.medium,
+            color = if (glass.enabled) Color.Transparent else taskFill,
+            shape = taskShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
+                .glassPlate(glass, taskFill, glass.cardRadius)
+                .clip(taskShape)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         ) {
             Column {
@@ -442,7 +450,10 @@ fun DatePickerSheet(
             }) { Text(stringResource(R.string.action_done)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    ) { DatePicker(state = state) }
+    ) {
+        GlassWindowBlur()
+        DatePicker(state = state)
+    }
 }
 
 @Composable
@@ -468,7 +479,11 @@ fun TimePickerDialog(
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             }
         },
-        text = { TimePicker(state = state) },
+        containerColor = glassModalColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        text = {
+            GlassWindowBlur()
+            TimePicker(state = state)
+        },
     )
 }
 

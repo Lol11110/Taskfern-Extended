@@ -226,6 +226,7 @@ data class BackupFocusSession(
  */
 @Serializable
 data class BackupSettings(
+    val glass: com.riyadmondol2006.taskfern.data.prefs.GlassPreferences? = null,
     /** "SYSTEM", "LIGHT" or "DARK". */
     val themeMode: String? = null,
     val amoledBlack: Boolean? = null,

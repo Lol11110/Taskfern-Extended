@@ -237,6 +237,7 @@ object BackupMapper {
     }
 
     fun settingsToBackup(s: Settings): BackupSettings = BackupSettings(
+        glass = s.glass.takeUnless { it == com.riyadmondol2006.taskfern.data.prefs.GlassPreferences() },
         themeMode = s.themeMode.name,
         amoledBlack = s.amoledBlack,
         dynamicColor = s.dynamicColor,
@@ -259,6 +260,7 @@ object BackupMapper {
 
     /** [current] with every field present in [b] applied. Internal flags are always kept from [current]. */
     fun applySettings(current: Settings, b: BackupSettings): Settings = current.copy(
+        glass = b.glass ?: current.glass,
         themeMode = b.themeMode?.let { ThemeMode.valueOf(it) } ?: current.themeMode,
         amoledBlack = b.amoledBlack ?: current.amoledBlack,
         dynamicColor = b.dynamicColor ?: current.dynamicColor,

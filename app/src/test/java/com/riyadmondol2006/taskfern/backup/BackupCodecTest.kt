@@ -139,4 +139,13 @@ class BackupCodecTest {
         )
         assertEquals(s, BackupMapper.applySettings(Settings(), BackupMapper.settingsToBackup(s)))
     }
+
+    @Test fun glassSettingsRoundTripAndLegacyRestore() {
+        val glass = com.riyadmondol2006.taskfern.data.prefs.GlassPreferences(
+            enabled = true, quality = com.riyadmondol2006.taskfern.data.prefs.GlassQuality.QUALITY, blur = 32)
+        val current = Settings(glass = glass)
+        val wire = BackupMapper.settingsToBackup(current)
+        assertEquals(glass, BackupMapper.applySettings(Settings(), wire).glass)
+        assertEquals(glass, BackupMapper.applySettings(current, BackupSettings(themeMode = "DARK")).glass)
+    }
 }

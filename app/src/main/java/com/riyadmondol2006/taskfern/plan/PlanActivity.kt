@@ -41,7 +41,7 @@ class PlanActivity : ComponentActivity() {
         setContent {
             val prefs by container.settings.settings.collectAsState(initial = null)
             prefs?.let { s ->
-                TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
+                TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.glass) {
                     PlanScreen(incoming)
                 }
             }

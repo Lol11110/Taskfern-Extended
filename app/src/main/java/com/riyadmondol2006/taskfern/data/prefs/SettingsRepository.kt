@@ -23,6 +23,7 @@ enum class Accent { FERN, MOSS, OCEAN, DUSK, CLAY }
 enum class TaskSort { SMART, DUE_DATE, PRIORITY, CREATED, TITLE, MANUAL }
 
 data class Settings(
+    val glass: GlassPreferences = GlassPreferences(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val amoledBlack: Boolean = false,
     val dynamicColor: Boolean = true,
@@ -80,6 +81,14 @@ class SettingsRepository(private val context: Context) {
 
     private object Keys {
         val themeMode = stringPreferencesKey("theme_mode")
+        val glassEnabled = booleanPreferencesKey("glass_enabled")
+        val glassQuality = stringPreferencesKey("glass_quality")
+        val glassEffect = intPreferencesKey("glass_effect")
+        val glassBlur = intPreferencesKey("glass_blur")
+        val glassHighlight = intPreferencesKey("glass_highlight")
+        val glassTransparency = intPreferencesKey("glass_transparency")
+        val glassSystemAccent = booleanPreferencesKey("glass_systemAccent")
+        val glassSimplified = booleanPreferencesKey("glass_simplified")
         val amoled = booleanPreferencesKey("amoled_black")
         val dynamic = booleanPreferencesKey("dynamic_color")
         val accent = stringPreferencesKey("accent")
@@ -126,6 +135,7 @@ class SettingsRepository(private val context: Context) {
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         val d = Settings()
         Settings(
+            glass = p.glassPreferences(),
             themeMode = p[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
             amoledBlack = p[Keys.amoled] ?: d.amoledBlack,
             dynamicColor = p[Keys.dynamic] ?: d.dynamicColor,
@@ -194,6 +204,32 @@ class SettingsRepository(private val context: Context) {
             it[Keys.universityReminder] = reminder
             it[Keys.universityColor] = color
         }
+    }
+
+    private fun Preferences.glassPreferences(): GlassPreferences {
+        val defaults = GlassPreferences()
+        return GlassPreferences(
+            enabled = this[Keys.glassEnabled] ?: defaults.enabled,
+            quality = this[Keys.glassQuality].let { value -> GlassQuality.entries.firstOrNull { it.name == value } } ?: defaults.quality,
+            effect = this[Keys.glassEffect]?.coerceIn(0, 100) ?: defaults.effect,
+            blur = this[Keys.glassBlur]?.coerceIn(0, 100) ?: defaults.blur,
+            highlight = this[Keys.glassHighlight]?.coerceIn(0, 100) ?: defaults.highlight,
+            transparency = this[Keys.glassTransparency]?.coerceIn(0, 100) ?: defaults.transparency,
+            systemAccent = this[Keys.glassSystemAccent] ?: defaults.systemAccent,
+            simplified = this[Keys.glassSimplified] ?: defaults.simplified,
+        )
+    }
+
+    suspend fun setGlass(change: (GlassPreferences) -> GlassPreferences) = context.dataStore.edit { values ->
+        val next = change(values.glassPreferences())
+        values[Keys.glassEnabled] = next.enabled
+        values[Keys.glassQuality] = next.quality.name
+        values[Keys.glassEffect] = next.effect.coerceIn(0, 100)
+        values[Keys.glassBlur] = next.blur.coerceIn(0, 100)
+        values[Keys.glassHighlight] = next.highlight.coerceIn(0, 100)
+        values[Keys.glassTransparency] = next.transparency.coerceIn(0, 100)
+        values[Keys.glassSystemAccent] = next.systemAccent
+        values[Keys.glassSimplified] = next.simplified
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = context.dataStore.edit { it[Keys.themeMode] = mode.name }

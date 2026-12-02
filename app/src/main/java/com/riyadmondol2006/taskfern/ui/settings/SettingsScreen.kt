@@ -122,6 +122,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun setThemeMode(mode: ThemeMode) = write { setThemeMode(mode) }
+    fun setGlass(change: (com.riyadmondol2006.taskfern.data.prefs.GlassPreferences) -> com.riyadmondol2006.taskfern.data.prefs.GlassPreferences) = write { setGlass(change) }
     fun setAmoledBlack(value: Boolean) = write { setAmoledBlack(value) }
     fun setDynamicColor(value: Boolean) = write { setDynamicColor(value) }
     fun setAccent(accent: Accent) = write { setAccent(accent) }
@@ -240,6 +241,7 @@ fun SettingsScreen(nav: AppNavigator) {
             // ---- Appearance ------------------------------------------------------------------------------------------
             item {
                 SettingsGroup(stringResource(R.string.settings_section_appearance)) {
+                    GlassSettings(s.glass, vm::setGlass)
                     Text(
                         stringResource(R.string.settings_theme),
                         style = MaterialTheme.typography.bodyLarge,
@@ -621,7 +623,7 @@ private fun NavRow(icon: ImageVector, title: String, summary: String, onClick: (
 }
 
 @Composable
-private fun <T> LabeledSegments(
+internal fun <T> LabeledSegments(
     label: String,
     options: List<Pair<T, String>>,
     selected: T,

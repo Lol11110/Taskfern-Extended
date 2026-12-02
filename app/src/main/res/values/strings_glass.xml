@@ -1,0 +1,25 @@
+<resources>
+  <string name="glass_mode">AMOLED Glass</string>
+  <string name="glass_profile">Graphics quality</string>
+  <string name="glass_performance">Performance</string>
+  <string name="glass_balanced">Balanced</string>
+  <string name="glass_quality">Quality</string>
+  <string name="glass_system_accent">Use system accent color</string>
+  <string name="glass_simplified">Simplified effects</string>
+  <string name="glass_effect">Glass intensity · %1$d%%</string>
+  <string name="glass_blur">Blur · %1$d%%</string>
+  <string name="glass_highlight">Edge highlight · %1$d%%</string>
+  <string name="glass_transparency">Transparency · %1$d%%</string>
+  <string name="glass_today">Today</string>
+  <string name="glass_personal_tasks">Personal tasks</string>
+  <string name="glass_progress">Completed %1$d of %2$d</string>
+  <string name="glass_no_tasks">No tasks for today</string>
+  <string name="glass_schedule">Schedule</string>
+  <string name="glass_free_after">Free after %1$s</string>
+  <string name="glass_minutes">%1$d min</string>
+  <string name="glass_subgroup">Group %1$s</string>
+  <plurals name="glass_class_count">
+    <item quantity="one">%d class</item>
+    <item quantity="other">%d classes</item>
+  </plurals>
+</resources>

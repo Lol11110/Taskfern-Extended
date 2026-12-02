@@ -1,5 +1,6 @@
 package com.riyadmondol2006.taskfern.ui.shopping
 
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -211,6 +212,7 @@ fun TemplatePickerSheet(
 ) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        GlassWindowBlur()
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 8.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
             Spacer(Modifier.height(8.dp))

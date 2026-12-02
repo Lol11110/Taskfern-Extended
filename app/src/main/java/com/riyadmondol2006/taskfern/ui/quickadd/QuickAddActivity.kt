@@ -23,7 +23,7 @@ class QuickAddActivity : ComponentActivity() {
         val settingsFlow = (application as TaskfernApp).container.settings.settings
         setContent {
             val s by settingsFlow.collectAsState(initial = Settings())
-            TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
+            TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.glass) {
                 QuickAddSheet(defaults = defaults, onDismiss = { finish() })
             }
         }

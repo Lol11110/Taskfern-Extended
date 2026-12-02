@@ -80,6 +80,8 @@ import com.riyadmondol2006.taskfern.ui.common.priorityColor
 import com.riyadmondol2006.taskfern.ui.common.priorityLabel
 import com.riyadmondol2006.taskfern.ui.common.rememberNotificationPermissionRequest
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
+import com.riyadmondol2006.taskfern.ui.theme.glassModalColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -137,8 +139,9 @@ fun QuickAddSheet(defaults: QuickAddDefaults, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = glassModalColor(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
+        GlassWindowBlur()
         QuickAddContent(defaults, onDismiss, Modifier.navigationBarsPadding().imePadding())
     }
 }

@@ -175,21 +175,30 @@ fun TaskfernTheme(
     dynamicColor: Boolean = true,
     amoledBlack: Boolean = false,
     accent: Accent = Accent.FERN,
+    glass: com.riyadmondol2006.taskfern.data.prefs.GlassPreferences = com.riyadmondol2006.taskfern.data.prefs.GlassPreferences(),
     content: @Composable () -> Unit,
 ) {
-    val dark = when (themeMode) {
+    val dark = glass.enabled || when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
     val context = LocalContext.current
-    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val scheme = when {
+    val useDynamic = (if (glass.enabled) glass.systemAccent else dynamicColor) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val baseScheme = when {
         useDynamic && dark -> dynamicDarkColorScheme(context).let { if (amoledBlack) it.amoled() else it }
         useDynamic -> dynamicLightColorScheme(context)
         dark -> darkScheme(accent.seed(), amoledBlack)
         else -> lightScheme(accent.seed())
     }
+    val tokens = GlassTokens(glass)
+    val scheme = if (glass.enabled) baseScheme.copy(
+        background = Color.Black, surface = Color.Black,
+        onBackground = tokens.text, onSurface = tokens.text, onSurfaceVariant = tokens.secondary,
+        surfaceContainerLowest = Color.Black, surfaceContainerLow = tokens.panel,
+        surfaceContainer = tokens.card, surfaceContainerHigh = tokens.raised, surfaceContainerHighest = tokens.raised,
+        outline = tokens.secondary, outlineVariant = tokens.border,
+    ) else baseScheme
     val semantic = if (dark) {
         TaskfernColors(Color(0xFFFFB4A9), Color(0xFFF2C063), Color(0xFF98CBEF), Color(0xFFFFB4AB), Color(0xFF8FD3AE), listPaletteDark)
     } else {
@@ -207,7 +216,7 @@ fun TaskfernTheme(
         }
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalTaskfernColors provides semantic) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalTaskfernColors provides semantic, LocalGlass provides tokens) {
         MaterialTheme(colorScheme = scheme, typography = TaskfernTypography, shapes = TaskfernShapes, content = content)
     }
 }

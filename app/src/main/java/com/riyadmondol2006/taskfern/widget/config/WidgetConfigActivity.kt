@@ -91,7 +91,7 @@ abstract class WidgetConfigActivity : ComponentActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = null)
             val s = settings ?: return@setContent
-            TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
+            TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.glass) {
                 ConfigContent()
             }
         }

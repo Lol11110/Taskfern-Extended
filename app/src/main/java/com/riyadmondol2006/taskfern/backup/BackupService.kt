@@ -124,6 +124,7 @@ class BackupService(private val context: Context, private val container: AppCont
         suspend fun restoreSettings(repo: SettingsRepository, backup: BackupSettings) {
             val current: Settings = repo.current()
             val s = BackupMapper.applySettings(current, backup)
+            if (s.glass != current.glass) repo.setGlass { s.glass }
             if (s.themeMode != current.themeMode) repo.setThemeMode(s.themeMode)
             if (s.amoledBlack != current.amoledBlack) repo.setAmoledBlack(s.amoledBlack)
             if (s.dynamicColor != current.dynamicColor) repo.setDynamicColor(s.dynamicColor)

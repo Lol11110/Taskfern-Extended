@@ -1,5 +1,6 @@
 package com.riyadmondol2006.taskfern.ui.tasks
 
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
 import com.riyadmondol2006.taskfern.domain.LogicalDay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -454,6 +455,7 @@ private fun FilterSheet(
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        GlassWindowBlur()
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tasks_filter), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))

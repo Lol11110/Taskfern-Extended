@@ -164,34 +164,8 @@ fun TaskfernAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
     val isTopLevel = topLevels.any { t -> destination?.hierarchy?.any { it.hasRoute(t.routeClass) } == true }
 
     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
-        NavigationSuiteScaffold(
-            navigationSuiteItems = {
-                topLevels.forEach { item ->
-                    val selected = destination?.hierarchy?.any { it.hasRoute(item.routeClass) } == true
-                    item(
-                        selected = selected,
-                        onClick = { navigator.switchTab(item.route) },
-                        icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
-                        // One line even at the largest font sizes: never break a label mid-word.
-                        label = {
-                            Text(
-                                stringResource(item.label),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            },
-            layoutType = when {
-                !isTopLevel && destination != null -> NavigationSuiteType.None
-                // Landscape phones and tablets: a side rail keeps the full height for content.
-                LocalConfiguration.current.screenWidthDp >= 600 -> NavigationSuiteType.NavigationRail
-                else -> NavigationSuiteType.NavigationBar
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
+        val layoutWidth = LocalConfiguration.current.screenWidthDp
+        val content: @Composable () -> Unit = {
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 contentWindowInsets = WindowInsets(0),
@@ -204,6 +178,43 @@ fun TaskfernAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
                     }
                 }
             }
+        }
+        if (com.riyadmondol2006.taskfern.ui.theme.LocalGlass.current.enabled && layoutWidth < 600) {
+            val current = topLevels.indexOfFirst { item -> destination?.hierarchy?.any { it.hasRoute(item.routeClass) } == true }
+            val tabs = if (!isTopLevel) emptyList() else topLevels.map { item ->
+                GlassTab(stringResource(item.label), item.icon) { navigator.switchTab(item.route) }
+            }
+            GlassNavigationLayout(tabs, current, contentUnderDock = current == 0, content = content)
+        } else {
+            NavigationSuiteScaffold(
+                navigationSuiteItems = {
+                    topLevels.forEach { item ->
+                        val selected = destination?.hierarchy?.any { it.hasRoute(item.routeClass) } == true
+                        item(
+                            selected = selected,
+                            onClick = { navigator.switchTab(item.route) },
+                            icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
+                            // One line even at the largest font sizes: never break a label mid-word.
+                            label = {
+                                Text(
+                                    stringResource(item.label),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            },
+                        )
+                    }
+                },
+                layoutType = when {
+                    !isTopLevel && destination != null -> NavigationSuiteType.None
+                    // Landscape phones and tablets: a side rail keeps the full height for content.
+                    layoutWidth >= 600 -> NavigationSuiteType.NavigationRail
+                    else -> NavigationSuiteType.NavigationBar
+                },
+                containerColor = MaterialTheme.colorScheme.surface,
+                content = content,
+            )
         }
         quickAdd?.let { defaults ->
             QuickAddSheet(defaults = defaults, onDismiss = { quickAdd = null })

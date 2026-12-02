@@ -1,0 +1,34 @@
+<resources>
+  <string name="glass_mode">AMOLED Glass</string>
+  <string name="glass_profile">Качество графики</string>
+  <string name="glass_performance">Быстро</string>
+  <string name="glass_balanced">Баланс</string>
+  <string name="glass_quality">Качество</string>
+  <string name="glass_system_accent">Использовать системный акцент</string>
+  <string name="glass_simplified">Упрощённые эффекты</string>
+  <string name="glass_effect">Интенсивность стекла · %1$d%%</string>
+  <string name="glass_blur">Размытие · %1$d%%</string>
+  <string name="glass_highlight">Блик по краю · %1$d%%</string>
+  <string name="glass_transparency">Прозрачность · %1$d%%</string>
+  <string name="glass_today">Сегодня</string>
+  <string name="glass_personal_tasks">Личные задачи</string>
+  <string name="glass_progress">Выполнено %1$d из %2$d</string>
+  <string name="glass_no_tasks">На сегодня задач нет</string>
+  <string name="glass_schedule">Расписание</string>
+  <string name="glass_free_after">Свободно после %1$s</string>
+  <string name="glass_minutes">%1$d мин</string>
+  <string name="glass_subgroup">Подгр. %1$s</string>
+  <string name="nav_today">Сегодня</string>
+  <string name="nav_tasks">Задачи</string>
+  <string name="nav_calendar">Календарь</string>
+  <string name="nav_shopping">Покупки</string>
+  <string name="nav_routines">Привычки</string>
+  <string name="nav_settings">Настройки</string>
+  <string name="nav_search">Поиск</string>
+  <plurals name="glass_class_count">
+    <item quantity="one">%d пара</item>
+    <item quantity="few">%d пары</item>
+    <item quantity="many">%d пар</item>
+    <item quantity="other">%d пары</item>
+  </plurals>
+</resources>

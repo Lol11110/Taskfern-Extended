@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = null)
             val s = settings ?: return@setContent // first frame waits for preferences: no theme flash
-            TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent) {
+            TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.glass) {
                 TaskfernAppRoot(pendingDeepLink = pendingLink, onDeepLinkHandled = { pendingLink = null })
             }
         }

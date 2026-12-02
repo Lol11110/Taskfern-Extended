@@ -80,6 +80,11 @@ import com.riyadmondol2006.taskfern.ui.tasks.SelectionTopBar
 import com.riyadmondol2006.taskfern.ui.tasks.TaskEventsEffect
 import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
 import java.time.LocalTime
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockOverlap
+import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.format.DateTimeFormatter
 import com.riyadmondol2006.taskfern.university.LessonSelection
 import com.riyadmondol2006.taskfern.university.UniversityDay
 import com.riyadmondol2006.taskfern.university.isActiveFor
@@ -115,6 +120,8 @@ fun TodayScreen(nav: AppNavigator) {
     val listState = rememberLazyListState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val selecting = selection.isNotEmpty()
+    val glass = LocalGlass.current
+    val dockOverlap = LocalGlassDockOverlap.current
     val allRows = state.overdue + state.dueToday + state.important
 
     Scaffold(
@@ -124,10 +131,21 @@ fun TodayScreen(nav: AppNavigator) {
                 SelectionTopBar(vm, selection, lists, allRows.map { it.task.id }, allRows.filter { it.task.id in selection }.all { it.task.pinned })
             } else {
                 TopAppBar(
-                    title = {},
+                    title = {
+                        if (glass.enabled) {
+                            val locale = LocalConfiguration.current.locales[0]
+                            Column {
+                                Text(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale).format(state.date),
+                                    style = MaterialTheme.typography.labelSmall, color = glass.secondary, maxLines = 1)
+                                Text(stringResource(R.string.glass_today), style = MaterialTheme.typography.titleLarge)
+                            }
+                        }
+                    },
                     actions = {
-                        IconButton(onClick = nav::openSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
-                        IconButton(onClick = nav::openSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.nav_settings)) }
+                        GlassIconButton(onClick = nav::openSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search), Modifier.size(20.dp)) }
+                        Spacer(Modifier.width(6.dp))
+                        GlassIconButton(onClick = nav::openSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.nav_settings), Modifier.size(20.dp)) }
+                        if (glass.enabled) Spacer(Modifier.width(10.dp))
                     },
                     scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -135,7 +153,7 @@ fun TodayScreen(nav: AppNavigator) {
             }
         },
         floatingActionButton = {
-            if (!selecting) {
+            if (!selecting && !glass.enabled) {
                 val addLabel = stringResource(R.string.action_add_task)
                 ExtendedFloatingActionButton(
                     onClick = { nav.quickAdd(dueToday = true) },
@@ -155,12 +173,15 @@ fun TodayScreen(nav: AppNavigator) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp,
+                start = if (glass.enabled) 10.dp else 16.dp,
+                end = if (glass.enabled) 10.dp else 16.dp,
+                top = padding.calculateTopPadding() + if (glass.enabled) 4.dp else 0.dp,
+                bottom = padding.calculateBottomPadding() + 16.dp + dockOverlap,
             ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxSize().padding(bottom = if (selecting) 0.dp else 80.dp),
+            modifier = Modifier.fillMaxSize().padding(bottom = if (selecting || glass.enabled) 0.dp else 80.dp),
         ) {
-            item(key = "header") { TodayHeader(state) }
+            if (!glass.enabled) item(key = "header") { TodayHeader(state) }
             val zone = java.time.ZoneId.of(uniSettings.universityZone)
             val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(planned, lessons.filter { it.isActiveFor(uniSettings.universitySubgroup) }, zone)
             if (clashes.isNotEmpty()) item(key = "class-conflicts") {
@@ -195,11 +216,23 @@ fun TodayScreen(nav: AppNavigator) {
             }
 
             item(key = "today-h") {
-                SectionHeader(stringResource(R.string.today), count = state.dueToday.size.takeIf { it > 0 })
+                if (glass.enabled) {
+                    SectionHeader(stringResource(R.string.glass_personal_tasks), trailing = {
+                        if (!selecting) GlassIconButton(onClick = { nav.quickAdd(dueToday = true) }) {
+                            Icon(Icons.Filled.Add, stringResource(R.string.action_add_task), Modifier.size(18.dp))
+                        }
+                    })
+                    val total = state.remaining + state.completedToday.size
+                    if (total > 0) Text(stringResource(R.string.glass_progress, state.completedToday.size, total),
+                        style = MaterialTheme.typography.labelMedium, color = glass.secondary, modifier = Modifier.padding(horizontal = 8.dp))
+                } else SectionHeader(stringResource(R.string.today), count = state.dueToday.size.takeIf { it > 0 })
             }
             if (state.dueToday.isEmpty() && state.overdue.isEmpty()) {
                 item(key = "empty") {
-                    EmptyState(
+                    if (glass.enabled) Text(stringResource(R.string.glass_no_tasks),
+                        style = MaterialTheme.typography.bodySmall, color = glass.secondary,
+                        modifier = Modifier.fillMaxWidth().padding(8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    else EmptyState(
                         title = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_title else R.string.today_all_done_title),
                         message = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_message else R.string.today_all_done_message),
                     )

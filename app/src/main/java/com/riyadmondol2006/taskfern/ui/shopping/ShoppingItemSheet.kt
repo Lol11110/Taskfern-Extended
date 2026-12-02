@@ -1,5 +1,6 @@
 package com.riyadmondol2006.taskfern.ui.shopping
 
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -112,6 +113,7 @@ fun ShoppingItemSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
+        GlassWindowBlur()
         Column(
             Modifier
                 .fillMaxWidth()

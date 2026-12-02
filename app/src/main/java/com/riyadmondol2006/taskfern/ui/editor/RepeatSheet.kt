@@ -1,5 +1,6 @@
 package com.riyadmondol2006.taskfern.ui.editor
 
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -118,6 +119,7 @@ fun RepeatSheet(
     }.getOrNull()
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        GlassWindowBlur()
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 16.dp).navigationBarsPadding(),
         ) {
