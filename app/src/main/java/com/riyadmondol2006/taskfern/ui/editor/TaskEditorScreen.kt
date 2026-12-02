@@ -258,6 +258,10 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             com.riyadmondol2006.taskfern.university.SubjectFields(draft.subject, draft.taskType,
                 { value -> vm.edit { it.copy(subject = value) } }, { value -> vm.edit { it.copy(taskType = value) } })
 
+            if (!completed && !inTrash && task?.archived == false) {
+                com.riyadmondol2006.taskfern.live.TaskTimerButton(taskId)
+            }
+
             // Subtasks: part of the task itself, so they come right after its title and notes.
             SubtasksSection(subtasks, taskOpen = task != null && !completed && !inTrash, vm = vm)
             HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))

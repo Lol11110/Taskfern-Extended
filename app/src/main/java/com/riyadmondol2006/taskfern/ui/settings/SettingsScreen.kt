@@ -236,6 +236,7 @@ fun SettingsScreen(nav: AppNavigator) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item { com.riyadmondol2006.taskfern.university.UniversitySettings(s) }
             item { com.riyadmondol2006.taskfern.university.SubjectBrowser(nav) }
+            item { com.riyadmondol2006.taskfern.live.LiveSettings(s) }
             // ---- Appearance ------------------------------------------------------------------------------------------
             item {
                 SettingsGroup(stringResource(R.string.settings_section_appearance)) {

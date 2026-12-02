@@ -3,7 +3,7 @@
   <string name="uni_provider">Kazan National Research Technological University (KNRTU)</string>
   <string name="uni_group">Group</string>
   <string name="uni_faculty">Faculty ID from KNRTU catalogue</string>
-  <string name="uni_subgroup">Subgroup (0 = all)</string>
+  <string name="uni_subgroup">Main subgroup (0 = all attend)</string>
   <string name="uni_zone">Time zone</string>
   <string name="uni_hours">Sync interval in hours</string>
   <string name="uni_minutes">Reminder in minutes (−1 = off)</string>
@@ -23,4 +23,22 @@
   <string name="uni_next_minutes">%1$s starts in %2$d min</string>
   <string name="uni_next_at">Next class · %1$s · %2$s %3$s</string>
   <string name="uni_conflicts">Overlaps with classes: %1$s</string>
+  <string name="uni_show_others">Show other subgroups</string>
+  <string name="uni_dim_others">Dim other subgroups</string>
+  <string name="uni_free_minimum">Minimum free time in minutes</string>
+  <string name="uni_free_all">All gaps</string>
+  <string name="uni_previous_day">Previous day</string>
+  <string name="uni_next_day">Next day</string>
+  <string name="uni_group_label">Group %1$s</string>
+  <string name="uni_today">Today</string>
+  <string name="uni_no_classes">No classes</string>
+  <string name="uni_free_intervals">Free time · %1$s</string>
+  <string name="uni_cancelled">Cancelled</string>
+  <string name="uni_moved">Moved</string>
+  <string name="uni_unconfirmed">Missing from latest timetable</string>
+  <string name="uni_other_subgroup">Other subgroup</string>
+  <string name="uni_in_progress">In progress</string>
+  <string name="uni_ended">Ended</string>
+  <string name="uni_building">Building %1$s</string>
+  <string name="uni_close">Close</string>
 </resources>

@@ -32,4 +32,38 @@ class KnrtuHtmlTest {
         assertThrows(IllegalArgumentException::class.java) { KnrtuHtml.week(html, "999-1", date, 1) }
         assertThrows(IllegalArgumentException::class.java) { KnrtuHtml.week(html.substringBefore("1 пара"), "861-912", date, 1) }
     }
+
+    @Test fun subgroupMembershipUsesSourceAndStatus() {
+        val date = "2026-12-02"
+        val rows = KnrtuHtml.week(html(date), "861-912", LocalDate.parse(date), 1).lessons
+            .filter { it.date.toString() == date }
+        val first = rows.first { it.subgroup == "1" }
+        val second = rows.first { it.subgroup == "2" }
+        val common = rows.first { it.subgroup == null }
+        assertTrue(first.isActiveFor("1"))
+        assertFalse(second.isActiveFor("1"))
+        assertTrue(second.belongsTo("2"))
+        assertTrue(second.isActiveFor("2"))
+        assertFalse(first.isActiveFor("2"))
+        assertTrue(common.isActiveFor("1"))
+        assertTrue(common.isActiveFor("2"))
+        assertFalse(first.copy(status = "unconfirmed").isActiveFor("1"))
+    }
+
+    @Test fun otherSubgroupNeitherBecomesNextNorBlocksFreeTime() {
+        val date = LocalDate.of(2026, 12, 2)
+        val zone = java.time.ZoneId.of("Europe/Moscow")
+        val rows = KnrtuHtml.week(html(date.toString()), "861-912", date, 1).lessons.filter { it.date == date }
+        val other = rows.first { it.subgroup == "2" }
+        val common = rows.first { it.subgroup == null }.copy(start = other.end.plusMinutes(25), end = other.end.plusMinutes(85))
+        val next = nextActiveLesson(listOf(other, common), "1", zone,
+            date.atTime(other.start.minusMinutes(1)).atZone(zone).toInstant())
+        assertEquals(common, next)
+        val first = rows.first { it.subgroup == "1" }.copy(end = other.start.minusMinutes(10))
+        val agenda = listOf(first, other, common).filter { it.isActiveFor("1") }.map {
+            com.riyadmondol2006.taskfern.reminders.AgendaItem(it.subject, it.start, it.end, true)
+        }
+        val free = com.riyadmondol2006.taskfern.reminders.DayBriefing.build(date, zone, emptyList(), agenda)
+        assertEquals(listOf(first.end to common.start), free.displayedFree(20))
+    }
 }

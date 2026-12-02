@@ -1,0 +1,24 @@
+<resources>
+  <string name="live_title">Live Alerts</string>
+  <string name="live_enable">Enable timers</string>
+  <string name="live_task">Personal task timers</string>
+  <string name="live_lesson">Class timers</string>
+  <string name="live_start">Start timer</string>
+  <string name="live_test">Test Live Update</string>
+  <string name="live_test_standard">Test standard notification</string>
+  <string name="live_hide">Hide</string>
+  <string name="live_complete">Complete</string>
+  <string name="live_extend">Extend 15 min</string>
+  <string name="live_conflict">Extension overlaps another event</string>
+  <string name="live_next">Next: %1$s</string>
+  <string name="live_yes">yes</string>
+  <string name="live_no">no</string>
+  <string name="live_unknown">no active timer</string>
+  <string name="live_refresh">Refresh diagnostics</string>
+  <string name="live_diag">Notifications %1$s · Live Updates API %2$s · Promotion allowed %3$s · Eligible %4$s · Promoted %5$s</string>
+  <string name="live_limit">Android and the device firmware decide where to display the timer. Classes can be started manually while in progress.</string>
+  <string name="live_system_settings">Android notification settings</string>
+  <string name="live_channel_enabled">Timer channel is enabled</string>
+  <string name="live_channel_blocked">Timer channel is blocked in Android settings</string>
+  <string name="live_channel_missing">The first timer creates the notification channel</string>
+</resources>

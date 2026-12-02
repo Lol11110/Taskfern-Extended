@@ -114,6 +114,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
                 action == Intent.ACTION_MY_PACKAGE_REPLACED
             c.reminders.rescheduleAll(catchUp = catchUp)
             com.riyadmondol2006.taskfern.university.LessonReminder.arm(context)
+            c.live.restore()
             c.scheduleDailyWork()
             c.widgets.refreshAll()
         }

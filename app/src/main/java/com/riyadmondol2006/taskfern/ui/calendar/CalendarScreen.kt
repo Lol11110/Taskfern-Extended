@@ -83,6 +83,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.riyadmondol2006.taskfern.university.LessonSelection
+import com.riyadmondol2006.taskfern.university.UniversityDay
+import com.riyadmondol2006.taskfern.university.isActiveFor
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -118,7 +121,7 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository,
         } else gridRange(m, s.weekStartsMonday)
     }
 
-    val classes = range.flatMapLatest { (from, to) -> university.period(from, to) }
+    val classes = range.flatMapLatest { (from, to) -> university.period(from, to, LessonSelection.VISIBLE) }
 
     val state: StateFlow<CalendarState> = range.flatMapLatest { (from, to) ->
         combine(
@@ -182,13 +185,14 @@ fun CalendarScreen(nav: AppNavigator) {
     val universityContainer = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.riyadmondol2006.taskfern.TaskfernApp).container
     val classes by vm.classes.collectAsStateWithLifecycle(initialValue = emptyList())
     val lessons = classes.filter { it.date == state.selected }
+    val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
+    val active = classes.filter { it.isActiveFor(uniSettings.universitySubgroup) }
     val marks = state.marks.toMutableMap()
-    for ((date, count) in classes.groupingBy { it.date }.eachCount()) {
+    for ((date, count) in active.groupingBy { it.date }.eachCount()) {
         val existing = marks[date] ?: DayMarks(0, 0)
         marks[date] = existing.copy(due = existing.due + count)
     }
     val calendar = state.copy(marks = marks)
-    val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
     TaskEventsEffect(vm)
 
     Scaffold(
@@ -243,14 +247,14 @@ fun CalendarScreen(nav: AppNavigator) {
                 }
             }
             item(key = "day-h") {
-                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + lessons.size).takeIf { it > 0 })
+                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + active.count { it.date == state.selected }).takeIf { it > 0 })
             }
-            val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(state.dayRows, lessons, java.time.ZoneId.of(uniSettings.universityZone))
+            val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(state.dayRows, active.filter { it.date == state.selected }, java.time.ZoneId.of(uniSettings.universityZone))
             if (clashes.isNotEmpty()) item(key = "class-conflicts") {
                 Text(stringResource(R.string.uni_conflicts, clashes.joinToString(", ")), color = MaterialTheme.colorScheme.error)
             }
-            items(lessons, key = { it.id }) { lesson ->
-                com.riyadmondol2006.taskfern.university.LessonRow(lesson, uniSettings.universityColor)
+            item(key = "university-day") {
+                UniversityDay(state.selected, LogicalDay.today(), classes, state.dayRows, uniSettings, select = vm::select)
             }
             if (lessons.isEmpty() && state.dayRows.isEmpty() && state.dayProjections.isEmpty()) {
                 item(key = "empty") {

@@ -24,14 +24,34 @@ import kotlinx.coroutines.sync.withLock
 import java.time.*
 import java.util.concurrent.TimeUnit
 
+enum class LessonSelection { ACTIVE, VISIBLE, ALL }
+
+internal fun Lesson.belongsTo(subgroup: String): Boolean =
+    subgroup == "0" || this.subgroup.isNullOrBlank() || this.subgroup == subgroup
+
+internal fun Lesson.isActiveFor(subgroup: String): Boolean = status == "scheduled" && belongsTo(subgroup)
+
+internal fun nextActiveLesson(ordered: List<Lesson>, subgroup: String, zone: ZoneId, now: Instant): Lesson? =
+    ordered.firstOrNull { it.isActiveFor(subgroup) && it.date.atTime(it.start).atZone(zone).toInstant() > now }
+
 class UniversitySchedule(private val db: TaskfernDatabase, private val settings: SettingsRepository,
                          private val provider: ScheduleProvider = KnrtuScheduleProvider()) {
     private val dao = db.universityDao()
     private val mutex = Mutex()
 
-    fun period(from: LocalDate, to: LocalDate): Flow<List<Lesson>> = settings.settings.map {
-        it.universityGroup to it.universitySubgroup
-    }.distinctUntilChanged().flatMapLatest { (group, subgroup) -> dao.period(group, subgroup, from, to) }
+    fun period(from: LocalDate, to: LocalDate, selection: LessonSelection = LessonSelection.ACTIVE): Flow<List<Lesson>> =
+        settings.settings.map { Triple(it.universityGroup, it.universitySubgroup, it.showOtherSubgroups) }
+            .distinctUntilChanged().flatMapLatest { (group, subgroup, showOthers) ->
+                dao.period(group, from, to).map { lessons ->
+                    when (selection) {
+                        LessonSelection.ACTIVE -> lessons.filter { it.isActiveFor(subgroup) }
+                        LessonSelection.VISIBLE -> lessons.filter { showOthers || it.belongsTo(subgroup) }
+                        LessonSelection.ALL -> lessons
+                    }
+                }
+            }
+
+    suspend fun configuration(): Settings = settings.current()
 
     suspend fun zone(): ZoneId = ZoneId.of(settings.current().universityZone)
 
@@ -73,6 +93,7 @@ class UniversityWorker(context: Context, params: WorkerParameters) : CoroutineWo
         return try {
             c.university.refresh()
             LessonReminder.arm(applicationContext)
+            c.live.restore()
             c.widgets.refreshAll()
             Result.success()
         } catch (cancel: CancellationException) { throw cancel }

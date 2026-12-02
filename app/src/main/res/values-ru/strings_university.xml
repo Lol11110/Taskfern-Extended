@@ -3,7 +3,7 @@
   <string name="uni_provider">Казанский национальный исследовательский технологический университет (КНИТУ)</string>
   <string name="uni_group">Группа</string>
   <string name="uni_faculty">Номер факультета из каталога КНИТУ</string>
-  <string name="uni_subgroup">Подгруппа (0 — все)</string>
+  <string name="uni_subgroup">Основная подгруппа (0 — посещаю все)</string>
   <string name="uni_zone">Часовой пояс</string>
   <string name="uni_hours">Интервал синхронизации, ч</string>
   <string name="uni_minutes">Напоминание, мин (−1 — выкл.)</string>
@@ -23,4 +23,22 @@
   <string name="uni_next_minutes">%1$s начнётся через %2$d мин</string>
   <string name="uni_next_at">Следующая пара · %1$s · %2$s %3$s</string>
   <string name="uni_conflicts">Пересекаются с парами: %1$s</string>
+  <string name="uni_show_others">Показывать другие подгруппы</string>
+  <string name="uni_dim_others">Приглушать другие подгруппы</string>
+  <string name="uni_free_minimum">Минимальное свободное время, мин</string>
+  <string name="uni_free_all">Все интервалы</string>
+  <string name="uni_previous_day">Предыдущий день</string>
+  <string name="uni_next_day">Следующий день</string>
+  <string name="uni_group_label">Группа %1$s</string>
+  <string name="uni_today">Сегодня</string>
+  <string name="uni_no_classes">Пар нет</string>
+  <string name="uni_free_intervals">Свободное время · %1$s</string>
+  <string name="uni_cancelled">Отменено</string>
+  <string name="uni_moved">Перенесено</string>
+  <string name="uni_unconfirmed">Отсутствует в новом расписании</string>
+  <string name="uni_other_subgroup">Другая подгруппа</string>
+  <string name="uni_in_progress">Сейчас идёт</string>
+  <string name="uni_ended">Завершено</string>
+  <string name="uni_building">Корпус %1$s</string>
+  <string name="uni_close">Закрыть</string>
 </resources>

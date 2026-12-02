@@ -38,6 +38,9 @@ fun UniversitySettings(s: Settings) {
         var group by rememberSaveable { mutableStateOf(s.universityGroup) }
         var faculty by rememberSaveable { mutableStateOf(s.universityFaculty.toString()) }
         var subgroup by rememberSaveable { mutableStateOf(s.universitySubgroup) }
+        var showOthers by rememberSaveable { mutableStateOf(s.showOtherSubgroups) }
+        var dimOthers by rememberSaveable { mutableStateOf(s.dimOtherSubgroups) }
+        var minimumFree by rememberSaveable { mutableStateOf(s.freeTimeMinimum.toString()) }
         var zone by rememberSaveable { mutableStateOf(s.universityZone) }
         var hours by rememberSaveable { mutableStateOf(s.universityHours.toString()) }
         var minutes by rememberSaveable { mutableStateOf(s.universityReminder.toString()) }
@@ -48,6 +51,16 @@ fun UniversitySettings(s: Settings) {
         Field(group, R.string.uni_group) { group = it }
         Field(faculty, R.string.uni_faculty) { faculty = it }
         Field(subgroup, R.string.uni_subgroup) { subgroup = it }
+        com.riyadmondol2006.taskfern.ui.settings.SettingsSwitch(stringResource(R.string.uni_show_others), showOthers, { showOthers = it })
+        com.riyadmondol2006.taskfern.ui.settings.SettingsSwitch(stringResource(R.string.uni_dim_others), dimOthers, { dimOthers = it }, enabled = showOthers)
+        Field(minimumFree, R.string.uni_free_minimum) { minimumFree = it }
+        FlowRow {
+            listOf(0, 10, 15, 20, 30, 60).forEach { value ->
+                FilterChip(selected = minimumFree == value.toString(), onClick = { minimumFree = value.toString() },
+                    label = { Text(if (value == 0) stringResource(R.string.uni_free_all) else value.toString()) })
+                Spacer(Modifier.width(4.dp))
+            }
+        }
         Field(zone, R.string.uni_zone) { zone = it }
         Field(hours, R.string.uni_hours) { hours = it }
         Field(minutes, R.string.uni_minutes) { minutes = it }
@@ -62,10 +75,11 @@ fun UniversitySettings(s: Settings) {
         Button(onClick = {
             scope.launch {
                 try {
-                    c.settings.setUniversity(group, faculty.toInt(), subgroup, zone, auto, hours.toInt(), minutes.toInt(), color)
+                    c.settings.setUniversity(group, faculty.toInt(), subgroup, zone, auto, hours.toInt(), minutes.toInt(), color, showOthers, dimOthers, minimumFree.toInt())
                     UniversitySchedule.configure(context, c.settings.current())
                     UniversitySchedule.refreshNow(context)
                     LessonReminder.arm(context)
+                    c.live.restore()
                     c.widgets.refreshAll()
                     invalid = false
                 } catch (_: IllegalArgumentException) { invalid = true }
@@ -86,14 +100,6 @@ fun UniversitySettings(s: Settings) {
 @Composable
 private fun Field(value: String, label: Int, change: (String) -> Unit) {
     OutlinedTextField(value, change, singleLine = true, label = { Text(stringResource(label)) }, modifier = Modifier.fillMaxWidth())
-}
-
-@Composable
-fun LessonRow(lesson: Lesson, color: Int) {
-    ListItem(headlineContent = { Text(lesson.subject) }, supportingContent = {
-        Text(listOfNotNull("${lesson.start}–${lesson.end}", lesson.lessonType, lesson.room, lesson.teacher,
-            lesson.subgroup?.let { stringResource(R.string.uni_subgroup_value, it) }).joinToString(" · "))
-    }, leadingContent = { Text(stringResource(R.string.uni_class), color = Color(color)) })
 }
 
 /** Class overlaps are derived from the current snapshots, so sync never edits the user's tasks. */

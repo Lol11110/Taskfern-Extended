@@ -42,6 +42,7 @@ class AppContainer(context: Context) {
             appScope.launch {
                 if (taskIds.isEmpty()) reminders.rescheduleAll(catchUp = false) else reminders.rescheduleTasks(taskIds)
             }
+            appScope.launch { live.restore() }
             widgets.tasksChanged()
         }
 
@@ -55,6 +56,7 @@ class AppContainer(context: Context) {
         }
     }
 
+    val live by lazy { com.riyadmondol2006.taskfern.live.LiveTimer(appContext, this) }
     val university by lazy { com.riyadmondol2006.taskfern.university.UniversitySchedule(database, settings) }
     val plans by lazy { com.riyadmondol2006.taskfern.plan.PlanRepository(database, events, university) }
     val tasks: TaskRepository by lazy { TaskRepository(database, events) }

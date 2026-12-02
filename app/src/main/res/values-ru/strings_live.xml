@@ -1,0 +1,24 @@
+<resources>
+  <string name="live_title">Live Alerts</string>
+  <string name="live_enable">Включить таймеры</string>
+  <string name="live_task">Таймеры личных задач</string>
+  <string name="live_lesson">Таймеры занятий</string>
+  <string name="live_start">Запустить таймер</string>
+  <string name="live_test">Проверить Live Update</string>
+  <string name="live_test_standard">Проверить обычное уведомление</string>
+  <string name="live_hide">Скрыть</string>
+  <string name="live_complete">Завершить</string>
+  <string name="live_extend">Продлить на 15 мин</string>
+  <string name="live_conflict">Продление пересекается с другим событием</string>
+  <string name="live_next">Далее: %1$s</string>
+  <string name="live_yes">да</string>
+  <string name="live_no">нет</string>
+  <string name="live_unknown">нет активного таймера</string>
+  <string name="live_refresh">Обновить диагностику</string>
+  <string name="live_diag">Уведомления %1$s · API Live Updates %2$s · Продвижение разрешено %3$s · Подходит %4$s · Продвинуто %5$s</string>
+  <string name="live_limit">Место отображения определяют Android и прошивка. Таймер пары запускается вручную во время занятия.</string>
+  <string name="live_system_settings">Системные настройки уведомлений</string>
+  <string name="live_channel_enabled">Канал таймера включён</string>
+  <string name="live_channel_blocked">Канал таймера отключён в настройках Android</string>
+  <string name="live_channel_missing">Канал уведомлений появится при первом запуске таймера</string>
+</resources>
