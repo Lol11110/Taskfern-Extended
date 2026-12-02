@@ -215,6 +215,10 @@ class LiveTimer(private val context: Context, private val c: AppContainer) {
         val remaining = remainingAt(s.end, now)
         if (remaining <= 0) { clear(); return }
         manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.live_title), NotificationManager.IMPORTANCE_LOW))
+        if (manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
+            clear()
+            return
+        }
         val format = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
         val content = listOfNotNull(
             "${format.format(Instant.ofEpochMilli(s.start))}–${format.format(Instant.ofEpochMilli(s.end))}",

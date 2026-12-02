@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -113,6 +114,7 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
     val past = now >= end
     val muted = (!belongs && settings.dimOtherSubgroups) || past || lesson.status != "scheduled"
     val colors = MaterialTheme.colorScheme
+    val clockWidth = (64 * LocalDensity.current.fontScale).coerceIn(64f, 104f).dp
     val accent = if (muted) colors.onSurfaceVariant else Color(settings.universityColor)
     val tag = when {
         lesson.status == "cancelled" -> R.string.uni_cancelled
@@ -140,7 +142,7 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
     ) {
         Column {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Column(Modifier.widthIn(min = 60.dp, max = 88.dp), horizontalAlignment = Alignment.Start) {
+                Column(Modifier.width(clockWidth), horizontalAlignment = Alignment.Start) {
                     Text(Formatters.time(context, lesson.start), style = MaterialTheme.typography.labelLarge)
                     Text(Formatters.time(context, lesson.end), style = MaterialTheme.typography.labelMedium)
                 }

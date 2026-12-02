@@ -155,10 +155,10 @@ fun TodayScreen(nav: AppNavigator) {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp,
+                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(bottom = if (selecting) 0.dp else 80.dp),
         ) {
             item(key = "header") { TodayHeader(state) }
             val zone = java.time.ZoneId.of(uniSettings.universityZone)
