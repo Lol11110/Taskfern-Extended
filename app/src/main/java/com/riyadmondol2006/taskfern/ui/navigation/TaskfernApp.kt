@@ -184,7 +184,7 @@ fun TaskfernAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
             val tabs = if (!isTopLevel) emptyList() else topLevels.map { item ->
                 GlassTab(stringResource(item.label), item.icon) { navigator.switchTab(item.route) }
             }
-            GlassNavigationLayout(tabs, current, contentUnderDock = current == 0, content = content)
+            GlassNavigationLayout(tabs, current, contentUnderDock = isTopLevel, content = content)
         } else {
             NavigationSuiteScaffold(
                 navigationSuiteItems = {

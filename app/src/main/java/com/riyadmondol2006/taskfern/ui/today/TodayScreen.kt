@@ -81,7 +81,9 @@ import com.riyadmondol2006.taskfern.ui.tasks.TaskEventsEffect
 import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
 import java.time.LocalTime
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockOverlap
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
 import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
 import androidx.compose.ui.platform.LocalConfiguration
 import java.time.format.DateTimeFormatter
@@ -121,7 +123,7 @@ fun TodayScreen(nav: AppNavigator) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val selecting = selection.isNotEmpty()
     val glass = LocalGlass.current
-    val dockOverlap = LocalGlassDockOverlap.current
+    val dockPadding = LocalGlassDockPadding.current
     val allRows = state.overdue + state.dueToday + state.important
 
     Scaffold(
@@ -131,6 +133,7 @@ fun TodayScreen(nav: AppNavigator) {
                 SelectionTopBar(vm, selection, lists, allRows.map { it.task.id }, allRows.filter { it.task.id in selection }.all { it.task.pinned })
             } else {
                 TopAppBar(
+                    modifier = Modifier.glassScrollHeader(),
                     title = {
                         if (glass.enabled) {
                             val locale = LocalConfiguration.current.locales[0]
@@ -148,7 +151,10 @@ fun TodayScreen(nav: AppNavigator) {
                         if (glass.enabled) Spacer(Modifier.width(10.dp))
                     },
                     scrollBehavior = scrollBehavior,
-                    colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    colors = if (glass.enabled) TopAppBarDefaults.topAppBarColors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    ) else TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
                 )
             }
         },
@@ -176,10 +182,10 @@ fun TodayScreen(nav: AppNavigator) {
                 start = if (glass.enabled) 10.dp else 16.dp,
                 end = if (glass.enabled) 10.dp else 16.dp,
                 top = padding.calculateTopPadding() + if (glass.enabled) 4.dp else 0.dp,
-                bottom = padding.calculateBottomPadding() + 16.dp + dockOverlap,
+                bottom = padding.calculateBottomPadding() + 16.dp + dockPadding,
             ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxSize().padding(bottom = if (selecting || glass.enabled) 0.dp else 80.dp),
+            modifier = Modifier.fillMaxSize().padding(bottom = if (selecting || glass.enabled) 0.dp else 80.dp).glassScrollSource(),
         ) {
             if (!glass.enabled) item(key = "header") { TodayHeader(state) }
             val zone = java.time.ZoneId.of(uniSettings.universityZone)

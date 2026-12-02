@@ -1,5 +1,10 @@
 package com.riyadmondol2006.taskfern.ui.routines
 
+import androidx.compose.foundation.layout.offset
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import com.riyadmondol2006.taskfern.domain.LogicalDay
 import com.riyadmondol2006.taskfern.domain.WeekdayMask
 import androidx.compose.animation.AnimatedVisibility
@@ -199,10 +204,13 @@ fun RoutinesScreen(nav: AppNavigator) {
     val listState = rememberLazyListState()
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
+    val dockPadding = LocalGlassDockPadding.current
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                modifier = Modifier.glassScrollHeader(),
+                colors = glassScrollToolbarColors(),
                 title = { Text(stringResource(R.string.routines_title)) },
                 scrollBehavior = scrollBehavior,
                 actions = {
@@ -235,7 +243,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                     expanded = fabExpanded,
                     onClick = { nav.editRoutine(0) },
                     // Explicit label: TalkBack does not always see the text of an extended FAB.
-                    modifier = Modifier.fabLabel(R.string.routines_new),
+                    modifier = Modifier.offset(y = -dockPadding).fabLabel(R.string.routines_new),
                 )
             }
         },
@@ -269,10 +277,10 @@ fun RoutinesScreen(nav: AppNavigator) {
             }
             else -> LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().glassScrollSource(),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + 96.dp,
+                    bottom = padding.calculateBottomPadding() + 96.dp + dockPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

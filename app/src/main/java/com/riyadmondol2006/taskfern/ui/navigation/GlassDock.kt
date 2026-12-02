@@ -28,13 +28,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockOverlap
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassScrollBackdrop
 import com.riyadmondol2006.taskfern.ui.theme.glassPlate
 
 internal data class GlassTab(val label: String, val icon: ImageVector, val onClick: () -> Unit)
@@ -50,20 +50,24 @@ internal fun GlassNavigationLayout(
     val accelerated = LocalView.current.isHardwareAccelerated
     val optical = contentUnderDock && accelerated && Build.VERSION.SDK_INT >= 31 &&
         (glass.blurRadius > 0.dp || (glass.refracts && Build.VERSION.SDK_INT >= 33))
-    val backdrop = if (optical) rememberLayerBackdrop() else null
-    val overlap = if (backdrop != null) 24.dp else 0.dp
+    val windowColor = MaterialTheme.colorScheme.surface
+    val backdrop = if (optical) rememberLayerBackdrop {
+        // An opaque source prevents crisp text from showing through the blurred copy.
+        drawRect(windowColor)
+        drawContent()
+    } else null
     androidx.compose.material3.Scaffold(
         contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = {
             if (tabs.isNotEmpty()) Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout)
-                .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 10.dp, vertical = 5.dp)) {
+                .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 10.dp, end = 10.dp, top = 5.dp)) {
                 val shape = RoundedCornerShape(glass.dockRadius)
                 val opticalLayer = if (backdrop == null) Modifier else Modifier.drawPlainBackdrop(
                     backdrop = backdrop,
                     shape = { shape },
                     effects = {
-                        blur(glass.blurRadius.toPx())
+                        blur((glass.blurRadius * 1.45f).toPx())
                         if (glass.refracts) lens(12.dp.toPx(), (glass.preferences.effect * 0.06f).dp.toPx())
                     },
                 )
@@ -105,10 +109,15 @@ internal fun GlassNavigationLayout(
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(bottom = (padding.calculateBottomPadding() - overlap).coerceAtLeast(0.dp))
-            .then(if (tabs.isEmpty()) Modifier else Modifier.consumeWindowInsets(WindowInsets.navigationBars))
-            .then(if (backdrop == null) Modifier else Modifier.layerBackdrop(backdrop))) {
-            CompositionLocalProvider(LocalGlassDockOverlap provides overlap, content = content)
+        val dockHeight = padding.calculateBottomPadding()
+        Box(Modifier.fillMaxSize()
+            .padding(bottom = if (contentUnderDock) 0.dp else dockHeight)
+            .then(if (tabs.isEmpty()) Modifier else Modifier.consumeWindowInsets(WindowInsets.navigationBars))) {
+            CompositionLocalProvider(
+                LocalGlassDockPadding provides (if (contentUnderDock) dockHeight else 0.dp),
+                LocalGlassScrollBackdrop provides backdrop,
+                content = content,
+            )
         }
     }
 }

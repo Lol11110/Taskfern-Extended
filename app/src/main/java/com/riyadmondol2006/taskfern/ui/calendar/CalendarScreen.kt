@@ -37,6 +37,12 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -195,9 +201,13 @@ fun CalendarScreen(nav: AppNavigator) {
     val calendar = state.copy(marks = marks)
     TaskEventsEffect(vm)
 
+    val glass = LocalGlass.current
+    val dockPadding = LocalGlassDockPadding.current
     Scaffold(
         topBar = {
             TopAppBar(
+                modifier = Modifier.glassScrollHeader(),
+                colors = glassScrollToolbarColors(),
                 title = { Text(Formatters.monthYear(state.month.atDay(1))) },
                 actions = {
                     TextButton(onClick = vm::goToday) { Text(stringResource(R.string.today)) }
@@ -212,15 +222,15 @@ fun CalendarScreen(nav: AppNavigator) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { nav.quickAdd(dueDate = state.selected) }) {
+            if (!glass.enabled) FloatingActionButton(onClick = { nav.quickAdd(dueDate = state.selected) }) {
                 Icon(Icons.Filled.Add, stringResource(R.string.calendar_add_on_day))
             }
         },
     ) { padding ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 16.dp + dockPadding),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxSize().padding(bottom = 80.dp),
+            modifier = Modifier.fillMaxSize().padding(bottom = if (glass.enabled) 0.dp else 80.dp).glassScrollSource(),
         ) {
             item(key = "mode") {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
@@ -247,7 +257,12 @@ fun CalendarScreen(nav: AppNavigator) {
                 }
             }
             item(key = "day-h") {
-                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + active.count { it.date == state.selected }).takeIf { it > 0 })
+                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + active.count { it.date == state.selected }).takeIf { it > 0 },
+                    trailing = {
+                        if (glass.enabled) GlassIconButton(onClick = { nav.quickAdd(dueDate = state.selected) }) {
+                            Icon(Icons.Filled.Add, stringResource(R.string.calendar_add_on_day))
+                        }
+                    })
             }
             val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(state.dayRows, active.filter { it.date == state.selected }, java.time.ZoneId.of(uniSettings.universityZone))
             if (clashes.isNotEmpty()) item(key = "class-conflicts") {

@@ -56,7 +56,6 @@ internal data class GlassTokens(val preferences: GlassPreferences = GlassPrefere
 }
 
 internal val LocalGlass = staticCompositionLocalOf { GlassTokens() }
-internal val LocalGlassDockOverlap = staticCompositionLocalOf { 0.dp }
 
 internal fun Modifier.glassPlate(glass: GlassTokens, fill: Color, radius: androidx.compose.ui.unit.Dp, rim: Color = glass.border): Modifier {
     if (!glass.enabled) return this

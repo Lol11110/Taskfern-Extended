@@ -1,5 +1,10 @@
 package com.riyadmondol2006.taskfern.ui.tasks
 
+import androidx.compose.foundation.layout.offset
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import com.riyadmondol2006.taskfern.domain.LogicalDay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -159,10 +164,13 @@ fun TasksHomeScreen(nav: AppNavigator) {
     var creating by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<TaskListEntity?>(null) }
 
+    val dockPadding = LocalGlassDockPadding.current
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                modifier = Modifier.glassScrollHeader(),
+                colors = glassScrollToolbarColors(),
                 title = { Text(stringResource(R.string.nav_tasks)) },
                 actions = {
                     IconButton(onClick = nav::openSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.nav_search)) }
@@ -172,15 +180,15 @@ fun TasksHomeScreen(nav: AppNavigator) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { nav.quickAdd() }) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
+            FloatingActionButton(onClick = { nav.quickAdd() }, modifier = Modifier.offset(y = -dockPadding)) { Icon(Icons.Filled.Add, stringResource(R.string.action_add_task)) }
         },
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(160.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 4.dp, bottom = padding.calculateBottomPadding() + 96.dp + dockPadding),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().glassScrollSource(),
         ) {
             items(smartViews, key = { it.key }) { v ->
                 SmartViewTile(
