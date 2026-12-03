@@ -31,7 +31,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -58,6 +57,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.riyadmondol2006.taskfern.R
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 
 /** Screen frame used by every screen in this package: large collapsing title, back arrow, default insets. */
 @Composable
@@ -69,10 +70,11 @@ internal fun SettingsScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
+    GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
+                colors = glassScrollToolbarColors(),
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

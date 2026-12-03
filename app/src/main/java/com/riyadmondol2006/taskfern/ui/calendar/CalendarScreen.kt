@@ -30,19 +30,12 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +74,6 @@ import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.tasks.TaskActionsViewModel
 import com.riyadmondol2006.taskfern.ui.tasks.TaskEventsEffect
-import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -92,6 +84,13 @@ import kotlinx.coroutines.launch
 import com.riyadmondol2006.taskfern.university.LessonSelection
 import com.riyadmondol2006.taskfern.university.UniversityDay
 import com.riyadmondol2006.taskfern.university.isActiveFor
+import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -203,10 +202,9 @@ fun CalendarScreen(nav: AppNavigator) {
 
     val glass = LocalGlass.current
     val dockPadding = LocalGlassDockPadding.current
-    Scaffold(
+    GlassScrollScaffold(
         topBar = {
             TopAppBar(
-                modifier = Modifier.glassScrollHeader(),
                 colors = glassScrollToolbarColors(),
                 title = { Text(Formatters.monthYear(state.month.atDay(1))) },
                 actions = {

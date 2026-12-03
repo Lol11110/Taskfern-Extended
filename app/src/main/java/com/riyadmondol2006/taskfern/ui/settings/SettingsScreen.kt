@@ -106,8 +106,9 @@ import com.riyadmondol2006.taskfern.ui.common.showMessage
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.navigation.SmartViewKey
-import com.riyadmondol2006.taskfern.ui.theme.seed
 import com.riyadmondol2006.taskfern.update.UpdateResult
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.seed
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -234,7 +235,7 @@ fun SettingsScreen(nav: AppNavigator) {
         val s = settings ?: return@SettingsScaffold
         val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val dynamicOn = dynamicAvailable && s.dynamicColor
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        LazyColumn(Modifier.fillMaxSize().glassScrollSource(), contentPadding = padding) {
             item { com.riyadmondol2006.taskfern.university.UniversitySettings(s) }
             item { com.riyadmondol2006.taskfern.university.SubjectBrowser(nav) }
             item { com.riyadmondol2006.taskfern.live.LiveSettings(s) }

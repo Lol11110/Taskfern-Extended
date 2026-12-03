@@ -49,6 +49,7 @@ import com.riyadmondol2006.taskfern.ui.common.EmptyState
 import com.riyadmondol2006.taskfern.ui.common.Formatters
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -130,7 +131,7 @@ fun InsightsScreen(nav: AppNavigator) {
     SettingsScaffold(title = stringResource(R.string.insights_title), onBack = nav::back) { padding ->
         val s = state ?: return@SettingsScaffold
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().glassScrollSource(),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp, start = 16.dp, end = 16.dp,
             ),

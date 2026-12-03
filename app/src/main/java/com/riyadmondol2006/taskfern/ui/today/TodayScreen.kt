@@ -39,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -78,18 +77,18 @@ import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.navigation.SmartViewKey
 import com.riyadmondol2006.taskfern.ui.tasks.SelectionTopBar
 import com.riyadmondol2006.taskfern.ui.tasks.TaskEventsEffect
-import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
 import java.time.LocalTime
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
-import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
 import androidx.compose.ui.platform.LocalConfiguration
 import java.time.format.DateTimeFormatter
 import com.riyadmondol2006.taskfern.university.LessonSelection
 import com.riyadmondol2006.taskfern.university.UniversityDay
 import com.riyadmondol2006.taskfern.university.isActiveFor
+import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 
 @Composable
 fun TodayScreen(nav: AppNavigator) {
@@ -126,14 +125,13 @@ fun TodayScreen(nav: AppNavigator) {
     val dockPadding = LocalGlassDockPadding.current
     val allRows = state.overdue + state.dueToday + state.important
 
-    Scaffold(
+    GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (selecting) {
                 SelectionTopBar(vm, selection, lists, allRows.map { it.task.id }, allRows.filter { it.task.id in selection }.all { it.task.pinned })
             } else {
                 TopAppBar(
-                    modifier = Modifier.glassScrollHeader(),
                     title = {
                         if (glass.enabled) {
                             val locale = LocalConfiguration.current.locales[0]
@@ -174,7 +172,7 @@ fun TodayScreen(nav: AppNavigator) {
     ) { padding ->
         if (!state.loaded) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            return@Scaffold
+            return@GlassScrollScaffold
         }
         LazyColumn(
             state = listState,

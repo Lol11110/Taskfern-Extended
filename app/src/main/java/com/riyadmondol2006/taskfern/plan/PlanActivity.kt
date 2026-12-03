@@ -19,7 +19,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import com.riyadmondol2006.taskfern.R
 import com.riyadmondol2006.taskfern.TaskfernApp
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
 import com.riyadmondol2006.taskfern.ui.theme.TaskfernTheme
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,10 +110,24 @@ class PlanActivity : ComponentActivity() {
                 message = getString(R.string.plan_exported, count)
             }
         }
-        Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.plan_title)) },
-            navigationIcon = { TextButton(onClick = ::finish) { Text(stringResource(R.string.action_close)) } }) }) { padding ->
-            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val glass = LocalGlass.current.enabled
+        GlassScrollScaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.plan_title)) },
+                    navigationIcon = { TextButton(onClick = ::finish) { Text(stringResource(R.string.action_close)) } },
+                    colors = glassScrollToolbarColors(),
+                )
+            },
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+                    .then(if (glass) Modifier else Modifier.padding(padding))
+                    .padding(horizontal = 16.dp)
+                    .glassScrollSource(),
+                contentPadding = if (glass) padding else PaddingValues(0.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 item {
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (message.isNotEmpty()) Text(message)

@@ -68,6 +68,7 @@ import com.riyadmondol2006.taskfern.ui.common.showMessage
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.navigation.SmartViewKey
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -158,7 +159,7 @@ fun TemplatesScreen(nav: AppNavigator) {
         }
         val grouped = all.groupBy { if (it.kind in KIND_ORDER) it.kind else TemplateKind.TASKS }
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().glassScrollSource(),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() + 96.dp,

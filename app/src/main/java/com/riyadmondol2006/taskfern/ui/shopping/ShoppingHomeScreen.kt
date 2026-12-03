@@ -1,10 +1,6 @@
 package com.riyadmondol2006.taskfern.ui.shopping
 
 import androidx.compose.foundation.layout.offset
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +40,6 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -83,6 +78,10 @@ import com.riyadmondol2006.taskfern.ui.common.LocalSnackbarHost
 import com.riyadmondol2006.taskfern.ui.common.listColor
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -142,11 +141,10 @@ fun ShoppingHomeScreen(nav: AppNavigator) {
     val fabExpanded by remember { androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex == 0 } }
 
     val dockPadding = LocalGlassDockPadding.current
-    Scaffold(
+    GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                modifier = Modifier.glassScrollHeader(),
                 colors = glassScrollToolbarColors(),
                 title = { Text(stringResource(R.string.shopping_title)) },
                 scrollBehavior = scrollBehavior,

@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +73,9 @@ import com.riyadmondol2006.taskfern.ui.common.listColor
 import com.riyadmondol2006.taskfern.ui.common.showUndo
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -206,10 +208,11 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
-    Scaffold(
+    GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                colors = glassScrollToolbarColors(),
                 scrollBehavior = scrollBehavior,
                 title = {},
                 navigationIcon = {
@@ -254,7 +257,7 @@ fun RoutineDetailScreen(nav: AppNavigator, routineId: Long) {
             val color = listColor(routine.color)
             val runsToday = WeekdayMask.runsOn(routine.weekdays, state.today)
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().glassScrollSource(),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(),
                     bottom = padding.calculateBottomPadding() + 24.dp,

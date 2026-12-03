@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Alarm
@@ -45,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,6 +82,9 @@ import com.riyadmondol2006.taskfern.ui.common.TimePickerDialog
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.shopping.ColorDots
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollForm
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -163,9 +163,10 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
         notificationsAllowed = granted
     }
 
-    Scaffold(
+    GlassScrollScaffold(
         topBar = {
             TopAppBar(
+                colors = glassScrollToolbarColors(),
                 navigationIcon = {
                     IconButton(onClick = ::close) { Icon(Icons.Outlined.Close, stringResource(R.string.action_close)) }
                 },
@@ -194,9 +195,7 @@ fun RoutineEditorScreen(nav: AppNavigator, routineId: Long) {
         } else Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
+                .glassScrollForm(rememberScrollState(), padding)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             // Name

@@ -67,6 +67,7 @@ import com.riyadmondol2006.taskfern.ui.common.LocalSnackbarHost
 import com.riyadmondol2006.taskfern.ui.common.showMessage
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -190,7 +191,7 @@ fun BackupScreen(nav: AppNavigator) {
     SettingsScaffold(title = stringResource(R.string.backup_title), onBack = nav::back) { padding ->
         Column(
             Modifier
-                .fillMaxSize()
+                .fillMaxSize().glassScrollSource()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
                 .padding(bottom = 24.dp),

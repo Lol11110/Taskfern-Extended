@@ -86,6 +86,7 @@ import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.settings.SettingsScaffold
 import com.riyadmondol2006.taskfern.ui.settings.TextFieldDialog
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -253,7 +254,7 @@ fun FocusScreen(nav: AppNavigator, taskId: Long) {
 
     SettingsScaffold(title = stringResource(R.string.focus_title), onBack = nav::back) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().glassScrollSource(),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp, start = 16.dp, end = 16.dp,
             ),

@@ -1,6 +1,5 @@
 package com.riyadmondol2006.taskfern.ui.tasks
 
-import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
 import com.riyadmondol2006.taskfern.domain.LogicalDay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +70,11 @@ import com.riyadmondol2006.taskfern.ui.common.priorityLabel
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.navigation.SmartViewKey
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
 import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -216,13 +218,14 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
     val listState = rememberLazyListState()
     val selecting = selection.isNotEmpty()
 
-    Scaffold(
+    GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (selecting) {
                 SelectionTopBar(vm, selection, lists, state.rows.map { it.task.id }, state.rows.filter { it.task.id in selection }.all { it.task.pinned })
             } else {
                 TopAppBar(
+                    colors = glassScrollToolbarColors(),
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     navigationIcon = { IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
                     scrollBehavior = scrollBehavior,
@@ -305,13 +308,13 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                     ),
                 )
             }
-            return@Scaffold
+            return@GlassScrollScaffold
         }
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 96.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().glassScrollSource(),
         ) {
             if (vm.isTrash) {
                 item(key = "trash-note") {

@@ -1,10 +1,6 @@
 package com.riyadmondol2006.taskfern.ui.tasks
 
 import androidx.compose.foundation.layout.offset
-import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollHeader
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
-import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import com.riyadmondol2006.taskfern.domain.LogicalDay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,7 +60,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -98,7 +93,11 @@ import com.riyadmondol2006.taskfern.ui.common.listColor
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.navigation.SmartViewKey
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
 import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -165,11 +164,10 @@ fun TasksHomeScreen(nav: AppNavigator) {
     var deleting by remember { mutableStateOf<TaskListEntity?>(null) }
 
     val dockPadding = LocalGlassDockPadding.current
-    Scaffold(
+    GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                modifier = Modifier.glassScrollHeader(),
                 colors = glassScrollToolbarColors(),
                 title = { Text(stringResource(R.string.nav_tasks)) },
                 actions = {

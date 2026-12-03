@@ -45,6 +45,7 @@ import com.riyadmondol2006.taskfern.R
 import com.riyadmondol2006.taskfern.ui.common.LocalSnackbarHost
 import com.riyadmondol2006.taskfern.ui.common.showMessage
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 
 /** A runtime library bundled in the app and its licence. */
 private data class Library(val name: String, val artifact: String)
@@ -82,7 +83,7 @@ fun AboutScreen(nav: AppNavigator) {
     SettingsScaffold(title = stringResource(R.string.about_title), onBack = nav::back) { padding ->
         Column(
             Modifier
-                .fillMaxSize()
+                .fillMaxSize().glassScrollSource()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
                 .padding(bottom = 32.dp),

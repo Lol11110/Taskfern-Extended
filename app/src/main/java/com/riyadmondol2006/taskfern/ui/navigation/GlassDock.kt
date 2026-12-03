@@ -1,6 +1,5 @@
 package com.riyadmondol2006.taskfern.ui.navigation
 
-import android.os.Build
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -23,19 +22,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawPlainBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlassScrollBackdrop
+import com.riyadmondol2006.taskfern.ui.theme.glassEdgeBlur
 import com.riyadmondol2006.taskfern.ui.theme.glassPlate
+import com.riyadmondol2006.taskfern.ui.theme.rememberGlassScrollBackdrop
 
 internal data class GlassTab(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
@@ -47,15 +43,7 @@ internal fun GlassNavigationLayout(
     content: @Composable () -> Unit,
 ) {
     val glass = LocalGlass.current
-    val accelerated = LocalView.current.isHardwareAccelerated
-    val optical = contentUnderDock && accelerated && Build.VERSION.SDK_INT >= 31 &&
-        (glass.blurRadius > 0.dp || (glass.refracts && Build.VERSION.SDK_INT >= 33))
-    val windowColor = MaterialTheme.colorScheme.surface
-    val backdrop = if (optical) rememberLayerBackdrop {
-        // An opaque source prevents crisp text from showing through the blurred copy.
-        drawRect(windowColor)
-        drawContent()
-    } else null
+    val backdrop = if (contentUnderDock) rememberGlassScrollBackdrop(includeRefraction = true) else null
     androidx.compose.material3.Scaffold(
         contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -63,17 +51,11 @@ internal fun GlassNavigationLayout(
             if (tabs.isNotEmpty()) Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 10.dp, end = 10.dp, top = 5.dp)) {
                 val shape = RoundedCornerShape(glass.dockRadius)
-                val opticalLayer = if (backdrop == null) Modifier else Modifier.drawPlainBackdrop(
-                    backdrop = backdrop,
-                    shape = { shape },
-                    effects = {
-                        blur((glass.blurRadius * 1.45f).toPx())
-                        if (glass.refracts) lens(12.dp.toPx(), (glass.preferences.effect * 0.06f).dp.toPx())
-                    },
-                )
+                val opticalLayer = if (backdrop == null) Modifier else
+                    Modifier.glassEdgeBlur(backdrop, shape, fadeTowardBottom = false)
                 BoxWithConstraints(Modifier.fillMaxWidth()
                     .clip(shape).then(opticalLayer)
-                    .glassPlate(glass, glass.raised.copy(alpha = if (optical) glass.dockAlpha else 1f), glass.dockRadius)
+                    .glassPlate(glass, glass.raised.copy(alpha = if (backdrop != null) glass.dockAlpha else 1f), glass.dockRadius)
                     .padding(4.dp)) {
                     val cell = maxWidth / tabs.size
                     val stride = with(LocalDensity.current) { cell.toPx() }

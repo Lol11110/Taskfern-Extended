@@ -16,14 +16,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -55,7 +53,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -100,6 +97,9 @@ import com.riyadmondol2006.taskfern.ui.common.showMessage
 import com.riyadmondol2006.taskfern.ui.common.showUndo
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
+import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollForm
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -171,9 +171,10 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
     val inTrash = task?.deletedAt != null
     val archived = task?.archived == true
 
-    Scaffold(
+    GlassScrollScaffold(
         topBar = {
             TopAppBar(
+                colors = glassScrollToolbarColors(),
                 title = {},
                 navigationIcon = { IconButton(onClick = ::leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) } },
                 actions = {
@@ -205,9 +206,9 @@ fun TaskEditorScreen(nav: AppNavigator, taskId: Long) {
             )
         },
     ) { padding ->
-        if (!loaded) return@Scaffold
+        if (!loaded) return@GlassScrollScaffold
         Column(
-            Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(bottom = 32.dp),
+            Modifier.fillMaxSize().glassScrollForm(rememberScrollState(), padding).padding(bottom = 32.dp),
         ) {
             if (inTrash) {
                 Notice(stringResource(R.string.editor_in_trash), stringResource(R.string.action_restore)) { vm.restoreFromTrash() }
