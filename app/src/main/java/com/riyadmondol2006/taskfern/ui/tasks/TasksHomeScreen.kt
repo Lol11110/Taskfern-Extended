@@ -98,9 +98,13 @@ import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
 import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -136,18 +140,18 @@ data class TasksHomeState(
 
 class TasksHomeViewModel(private val tasks: TaskRepository, settings: SettingsRepository) : ViewModel() {
     val state: StateFlow<TasksHomeState> = combine(
-        tasks.observeOpenRows(), tasks.observeListsWithCounts(), tasks.observeTags(), settings.settings,
-    ) { open, lists, tags, s ->
+        tasks.observeOpenRows(), tasks.observeListsWithCounts(), tasks.observeTags(), settings.settings.map { it.weekStartsMonday }.distinctUntilChanged(),
+    ) { open, lists, tags, weekStartsMonday ->
         val today = LogicalDay.today()
         val recentSince = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
         TasksHomeState(
             counts = smartViews.associate { v ->
-                v.key to TaskFilters.filter(v.key, open, today, s.weekStartsMonday, recentSinceMillis = recentSince).size
+                v.key to TaskFilters.count(v.key, open, today, weekStartsMonday, recentSince)
             },
             lists = lists,
             tags = tags,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TasksHomeState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TasksHomeState())
 
     fun createList(name: String, color: Int) = viewModelScope.launch { tasks.createList(name, color) }
     fun updateList(list: TaskListEntity) = viewModelScope.launch { tasks.updateList(list) }
@@ -188,7 +192,7 @@ fun TasksHomeScreen(nav: AppNavigator) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize().glassScrollSource(),
         ) {
-            items(smartViews, key = { it.key }) { v ->
+            items(smartViews, key = { it.key }, contentType = { "smart-view" }) { v ->
                 SmartViewTile(
                     label = stringResource(v.label),
                     icon = v.icon,

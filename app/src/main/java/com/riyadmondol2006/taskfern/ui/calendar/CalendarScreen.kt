@@ -74,16 +74,21 @@ import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.tasks.TaskActionsViewModel
 import com.riyadmondol2006.taskfern.ui.tasks.TaskEventsEffect
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.riyadmondol2006.taskfern.university.LessonSelection
 import com.riyadmondol2006.taskfern.university.UniversityDay
 import com.riyadmondol2006.taskfern.university.isActiveFor
+import com.riyadmondol2006.taskfern.university.overlappingTasks
 import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
 import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
@@ -94,6 +99,7 @@ import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 
@@ -113,29 +119,27 @@ data class CalendarState(
 
 enum class CalendarMode { MONTH, WEEK }
 
+private data class CalendarGrid(val marks: Map<LocalDate, DayMarks>, val projections: Map<LocalDate, List<Projection>>)
+
 class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository,
                         university: com.riyadmondol2006.taskfern.university.UniversitySchedule) : TaskActionsViewModel(tasks) {
     val month = MutableStateFlow(YearMonth.now())
     val selected = MutableStateFlow(LogicalDay.today())
     val mode = MutableStateFlow(CalendarMode.MONTH)
 
-    private val range = combine(month, selected, mode, settings.settings) { m, sel, md, s ->
+    private val weekStartsMonday = settings.settings.map { it.weekStartsMonday }.distinctUntilChanged()
+    private val range = combine(month, selected, mode, weekStartsMonday) { m, sel, md, monday ->
         if (md == CalendarMode.WEEK) {
-            val start = sel.with(TemporalAdjusters.previousOrSame(if (s.weekStartsMonday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY))
+            val start = sel.with(TemporalAdjusters.previousOrSame(if (monday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY))
             start to start.plusDays(6)
-        } else gridRange(m, s.weekStartsMonday)
-    }
+        } else gridRange(m, monday)
+    }.distinctUntilChanged()
 
     val classes = range.flatMapLatest { (from, to) -> university.period(from, to, LessonSelection.VISIBLE) }
 
-    val state: StateFlow<CalendarState> = range.flatMapLatest { (from, to) ->
-        combine(
-            tasks.observeDueCounts(from, to),
-            tasks.observeOpenRecurringDueBefore(to),
-            selected.flatMapLatest { tasks.observeDueBetween(it, it) },
-            combine(month, selected, settings.settings) { m, s, st -> Triple(m, s, st.weekStartsMonday) },
-        ) { counts, recurring, dayRows, (m, sel, monday) ->
-            val projections = recurring.flatMap { t ->
+    private val grid = range.flatMapLatest { (from, to) ->
+        val projections = tasks.observeOpenRecurringDueBefore(to).distinctUntilChanged().map { recurring ->
+            recurring.flatMap { t ->
                 val rule = t.recurrence ?: return@flatMap emptyList()
                 val anchor = t.seriesAnchor ?: t.dueDate ?: return@flatMap emptyList()
                 val first = t.dueDate ?: return@flatMap emptyList()
@@ -146,12 +150,21 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository,
                     .filter { it.isAfter(first) }
                     .take(remaining)
                     .map { Projection(t, it) }
-            }
-            val countMap = counts.associate { it.date to it.count }
-            val projMap = projections.groupingBy { it.date }.eachCount()
-            val marks = (countMap.keys + projMap.keys).associateWith { DayMarks(countMap[it] ?: 0, projMap[it] ?: 0) }
-            CalendarState(m, sel, monday, marks, dayRows, projections.filter { it.date == sel }.sortedBy { it.task.dueTime })
+            }.groupBy { it.date }.mapValues { (_, rows) -> rows.sortedBy { it.task.dueTime } }
         }
+        combine(tasks.observeDueCounts(from, to).distinctUntilChanged(), projections) { counts, repeats ->
+            val countMap = counts.associate { it.date to it.count }
+            val marks = (countMap.keys + repeats.keys).associateWith { DayMarks(countMap[it] ?: 0, repeats[it]?.size ?: 0) }
+            CalendarGrid(marks, repeats)
+        }
+    }.flowOn(Dispatchers.Default)
+
+    private val dayRows = selected.flatMapLatest { day ->
+        tasks.observeDueBetween(day, day).map { day to it }
+    }
+
+    val state: StateFlow<CalendarState> = combine(month, selected, weekStartsMonday, grid, dayRows) { m, day, monday, cells, (loadedDay, rows) ->
+        CalendarState(m, day, monday, cells.marks, if (loadedDay == day) rows else emptyList(), cells.projections[day].orEmpty())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState())
 
     fun select(date: LocalDate) {
@@ -189,15 +202,24 @@ fun CalendarScreen(nav: AppNavigator) {
     var rescheduling by remember { mutableStateOf<TaskRow?>(null) }
     val universityContainer = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.riyadmondol2006.taskfern.TaskfernApp).container
     val classes by vm.classes.collectAsStateWithLifecycle(initialValue = emptyList())
-    val lessons = classes.filter { it.date == state.selected }
+    val lessons = remember(classes, state.selected) { classes.filter { it.date == state.selected } }
     val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
-    val active = classes.filter { it.isActiveFor(uniSettings.universitySubgroup) }
-    val marks = state.marks.toMutableMap()
-    for ((date, count) in active.groupingBy { it.date }.eachCount()) {
-        val existing = marks[date] ?: DayMarks(0, 0)
-        marks[date] = existing.copy(due = existing.due + count)
+    val subgroup = uniSettings.universitySubgroup
+    val classCounts = remember(classes, subgroup) {
+        classes.filter { it.isActiveFor(subgroup) }.groupingBy { it.date }.eachCount()
     }
-    val calendar = state.copy(marks = marks)
+    val calendar = remember(state, classCounts) {
+        val marks = state.marks.toMutableMap()
+        for ((date, count) in classCounts) {
+            val existing = marks[date] ?: DayMarks(0, 0)
+            marks[date] = existing.copy(due = existing.due + count)
+        }
+        state.copy(marks = marks)
+    }
+    val zone = remember(uniSettings.universityZone) { ZoneId.of(uniSettings.universityZone) }
+    val clashes = remember(state.dayRows, lessons, subgroup, zone) {
+        overlappingTasks(state.dayRows, lessons.filter { it.isActiveFor(subgroup) }, zone)
+    }
     TaskEventsEffect(vm)
 
     val glass = LocalGlass.current
@@ -255,14 +277,13 @@ fun CalendarScreen(nav: AppNavigator) {
                 }
             }
             item(key = "day-h") {
-                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + active.count { it.date == state.selected }).takeIf { it > 0 },
+                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + (classCounts[state.selected] ?: 0)).takeIf { it > 0 },
                     trailing = {
                         if (glass.enabled) GlassIconButton(onClick = { nav.quickAdd(dueDate = state.selected) }) {
                             Icon(Icons.Filled.Add, stringResource(R.string.calendar_add_on_day))
                         }
                     })
             }
-            val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(state.dayRows, active.filter { it.date == state.selected }, java.time.ZoneId.of(uniSettings.universityZone))
             if (clashes.isNotEmpty()) item(key = "class-conflicts") {
                 Text(stringResource(R.string.uni_conflicts, clashes.joinToString(", ")), color = MaterialTheme.colorScheme.error)
             }
@@ -277,7 +298,7 @@ fun CalendarScreen(nav: AppNavigator) {
                     )
                 }
             }
-            items(state.dayRows, key = { it.task.id }) { row ->
+            items(state.dayRows, key = { it.task.id }, contentType = { "task" }) { row ->
                 TaskItem(
                     row,
                     showList = true,
@@ -290,7 +311,7 @@ fun CalendarScreen(nav: AppNavigator) {
                     subtasks = vm,
                 )
             }
-            items(state.dayProjections, key = { "p${it.task.id}-${it.date}" }) { p ->
+            items(state.dayProjections, key = { "p${it.task.id}-${it.date}" }, contentType = { "projection" }) { p ->
                 ProjectionRow(p, onClick = { nav.openTask(p.task.id) })
             }
             if (state.dayRows.isNotEmpty()) {
@@ -388,8 +409,10 @@ private fun DayCell(
     val dueCount = marks?.due ?: 0
     val dueText = pluralStringResource(R.plurals.calendar_tasks_due, dueCount, dueCount)
     val repeatsText = stringResource(R.string.calendar_repeats_here)
+    val locale = currentLocale()
+    val dateLabel = remember(date, locale) { Formatters.longDate(date) }
     val desc = buildString {
-        append(Formatters.longDate(date))
+        append(dateLabel)
         if (dueCount > 0) append(", ").append(dueText)
         if ((marks?.projected ?: 0) > 0) append(", ").append(repeatsText)
     }

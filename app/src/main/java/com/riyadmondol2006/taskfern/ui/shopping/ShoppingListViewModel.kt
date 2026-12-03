@@ -5,11 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.riyadmondol2006.taskfern.data.db.ItemMemoryEntity
 import com.riyadmondol2006.taskfern.data.db.ShoppingItemEntity
 import com.riyadmondol2006.taskfern.data.db.ShoppingListEntity
-import com.riyadmondol2006.taskfern.data.prefs.Settings
 import com.riyadmondol2006.taskfern.data.prefs.SettingsRepository
 import com.riyadmondol2006.taskfern.data.repo.AddItemResult
 import com.riyadmondol2006.taskfern.data.repo.ItemInput
 import com.riyadmondol2006.taskfern.data.repo.ShoppingRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,8 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -48,27 +50,35 @@ class ShoppingListViewModel(
     val listId: Long,
 ) : ViewModel() {
 
-    private data class Base(
-        val list: ShoppingListEntity?,
+    private data class ItemPresentation(
         val items: List<ShoppingItemEntity>,
-        val settings: Settings,
+        val groups: GroupedItems,
+        val totals: PriceTotals,
+        val waiting: Set<String>,
     )
 
+    private val items = repo.observeItems(listId).distinctUntilChanged().map { rows ->
+        val waiting = rows.asSequence().filter { !it.checked }.map { ShoppingRepository.nameKey(it.name) }.toSet()
+        ItemPresentation(rows, ShoppingLogic.group(rows), ShoppingLogic.totals(rows), waiting)
+    }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    private val preferences = settingsRepo.settings
+        .map { Triple(it.hideCheckedShopping, it.showShoppingPrices, it.currencySymbol) }
+        .distinctUntilChanged()
+
     val state: StateFlow<ShoppingListUiState> = combine(
-        combine(repo.observeList(listId), repo.observeItems(listId), settingsRepo.settings, ::Base),
-        repo.observeFrequent(24),
-    ) { base, frequent ->
-        val waiting = base.items.asSequence().filter { !it.checked }.map { ShoppingRepository.nameKey(it.name) }.toSet()
+        repo.observeList(listId), items, preferences, repo.observeFrequent(24),
+    ) { list, presentation, (hideChecked, showPrices, currency), frequent ->
         ShoppingListUiState(
             loaded = true,
-            list = base.list,
-            items = base.items,
-            grouped = ShoppingLogic.group(base.items),
-            totals = ShoppingLogic.totals(base.items),
-            hideChecked = base.settings.hideCheckedShopping,
-            showPrices = base.settings.showShoppingPrices,
-            currency = base.settings.currencySymbol,
-            buyAgain = frequent.filter { it.nameKey !in waiting }.take(12),
+            list = list,
+            items = presentation.items,
+            grouped = presentation.groups,
+            totals = presentation.totals,
+            hideChecked = hideChecked,
+            showPrices = showPrices,
+            currency = currency,
+            buyAgain = frequent.filter { it.nameKey !in presentation.waiting }.take(12),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShoppingListUiState())
 
@@ -77,11 +87,14 @@ class ShoppingListViewModel(
     /** Item memory matching what is being typed, without items already waiting on the list. */
     val suggestions: StateFlow<List<ItemMemoryEntity>> = combine(
         query.debounce(90).map { ShoppingRepository.parseInput(it).name }.distinctUntilChanged(),
-        state.map { s -> s.items.filter { !it.checked }.map { ShoppingRepository.nameKey(it.name) }.toSet() }.distinctUntilChanged(),
+        items.map { it.waiting }.distinctUntilChanged(),
     ) { name, waiting -> name to waiting }
         .mapLatest { (name, waiting) ->
             if (name.isBlank()) emptyList()
-            else repo.suggestions(name, limit = 8).filter { it.nameKey !in waiting && it.nameKey != ShoppingRepository.nameKey(name) }
+            else {
+                val nameKey = ShoppingRepository.nameKey(name)
+                repo.suggestions(name, limit = 8).filter { it.nameKey !in waiting && it.nameKey != nameKey }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

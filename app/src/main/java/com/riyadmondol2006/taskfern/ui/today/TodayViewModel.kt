@@ -4,18 +4,21 @@ import com.riyadmondol2006.taskfern.domain.LogicalDay
 import androidx.lifecycle.viewModelScope
 import com.riyadmondol2006.taskfern.data.db.Priority
 import com.riyadmondol2006.taskfern.data.db.TaskRow
-import com.riyadmondol2006.taskfern.data.prefs.Settings
 import com.riyadmondol2006.taskfern.data.prefs.SettingsRepository
 import com.riyadmondol2006.taskfern.data.repo.RoutineRepository
 import com.riyadmondol2006.taskfern.data.repo.TaskRepository
 import com.riyadmondol2006.taskfern.ui.tasks.TaskActionsViewModel
 import com.riyadmondol2006.taskfern.ui.tasks.TaskFilters
 import com.riyadmondol2006.taskfern.data.prefs.TaskSort
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -47,7 +50,8 @@ data class TodayState(
 ) {
     val remaining: Int get() = overdue.size + dueToday.size
     val routinesLeft: Int get() = routines.count { it.total > 0 && it.done < it.total }
-    val hasReminders: Boolean get() = (overdue + dueToday).any { it.reminderCount > 0 } || upcomingReminders.isNotEmpty()
+    val hasReminders: Boolean get() =
+        upcomingReminders.isNotEmpty() || overdue.any { it.reminderCount > 0 } || dueToday.any { it.reminderCount > 0 }
 }
 
 private data class TaskPart(val due: List<TaskRow>, val completed: List<TaskRow>, val open: List<TaskRow>, val plans: List<TaskRow>)
@@ -91,7 +95,9 @@ class TodayViewModel(
         }
     }
 
-    val state: StateFlow<TodayState> = combine(day, taskPart, routinePart, settings.settings) { today, (due, completed, open, plans), rs, s: Settings ->
+    private val preferences = settings.settings.map { it.userName to it.showCompletedToday }.distinctUntilChanged()
+
+    val state: StateFlow<TodayState> = combine(day, taskPart, routinePart, preferences) { today, (due, completed, open, plans), rs, (userName, showCompleted) ->
         val sorted = TaskFilters.sort(due, TaskSort.SMART)
         val overdue = sorted.filter { it.task.dueDate!!.isBefore(today) }
         val dueToday = (sorted.filter { it.task.dueDate == today } +
@@ -103,7 +109,7 @@ class TodayViewModel(
         TodayState(
             loaded = true,
             date = today,
-            userName = s.userName,
+            userName = userName,
             overdue = overdue,
             dueToday = dueToday,
             important = open.filter { it.task.priority == Priority.HIGH && it.task.id !in shownIds && !it.task.isPlan && it.task.recurrence?.paused != true }
@@ -113,10 +119,10 @@ class TodayViewModel(
             }.sortedBy { it.task.nextReminderAt }.take(3),
             completedToday = completed,
             routines = rs,
-            showCompleted = s.showCompletedToday,
+            showCompleted = showCompleted,
             plans = plans,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
     fun moveOverdueToToday() {
         val ids = state.value.overdue.map { it.task.id }

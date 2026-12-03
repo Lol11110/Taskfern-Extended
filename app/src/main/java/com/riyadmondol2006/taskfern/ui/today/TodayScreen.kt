@@ -123,20 +123,26 @@ fun TodayScreen(nav: AppNavigator) {
     val selecting = selection.isNotEmpty()
     val glass = LocalGlass.current
     val dockPadding = LocalGlassDockPadding.current
-    val allRows = state.overdue + state.dueToday + state.important
+    val zone = remember(uniSettings.universityZone) { java.time.ZoneId.of(uniSettings.universityZone) }
+    val subgroup = uniSettings.universitySubgroup
+    val clashes = remember(planned, lessons, subgroup, zone) {
+        com.riyadmondol2006.taskfern.university.overlappingTasks(planned, lessons.filter { it.isActiveFor(subgroup) }, zone)
+    }
 
     GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (selecting) {
+                val allRows = state.overdue + state.dueToday + state.important
                 SelectionTopBar(vm, selection, lists, allRows.map { it.task.id }, allRows.filter { it.task.id in selection }.all { it.task.pinned })
             } else {
                 TopAppBar(
                     title = {
                         if (glass.enabled) {
                             val locale = LocalConfiguration.current.locales[0]
+                            val dateLabel = remember(state.date, locale) { DateTimeFormatter.ofPattern("EEEE, d MMMM", locale).format(state.date) }
                             Column {
-                                Text(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale).format(state.date),
+                                Text(dateLabel,
                                     style = MaterialTheme.typography.labelSmall, color = glass.secondary, maxLines = 1)
                                 Text(stringResource(R.string.glass_today), style = MaterialTheme.typography.titleLarge)
                             }
@@ -186,8 +192,6 @@ fun TodayScreen(nav: AppNavigator) {
             modifier = Modifier.fillMaxSize().padding(bottom = if (selecting || glass.enabled) 0.dp else 80.dp).glassScrollSource(),
         ) {
             if (!glass.enabled) item(key = "header") { TodayHeader(state) }
-            val zone = java.time.ZoneId.of(uniSettings.universityZone)
-            val clashes = com.riyadmondol2006.taskfern.university.overlappingTasks(planned, lessons.filter { it.isActiveFor(uniSettings.universitySubgroup) }, zone)
             if (clashes.isNotEmpty()) item(key = "class-conflicts") {
                 Text(stringResource(R.string.uni_conflicts, clashes.joinToString(", ")), color = MaterialTheme.colorScheme.error)
             }
@@ -216,7 +220,7 @@ fun TodayScreen(nav: AppNavigator) {
                         },
                     )
                 }
-                items(state.overdue, key = { "o${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
+                items(state.overdue, key = { "o${it.task.id}" }, contentType = { "task" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
             }
 
             item(key = "today-h") {
@@ -251,7 +255,7 @@ fun TodayScreen(nav: AppNavigator) {
                     )
                 }
             }
-            items(state.dueToday, key = { "t${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
+            items(state.dueToday, key = { "t${it.task.id}" }, contentType = { "task" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
 
             if (state.routines.isNotEmpty()) {
                 item(key = "routines-h") {
@@ -270,7 +274,7 @@ fun TodayScreen(nav: AppNavigator) {
                         TextButton(onClick = { nav.openTaskList(SmartViewKey.PLANS) }) { Text(stringResource(R.string.today_see_all)) }
                     })
                 }
-                items(state.plans.take(5), key = { "p${it.task.id}" }) { row ->
+                items(state.plans.take(5), key = { "p${it.task.id}" }, contentType = { "task" }) { row ->
                     TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0)
                 }
             }
@@ -288,7 +292,7 @@ fun TodayScreen(nav: AppNavigator) {
                         TextButton(onClick = { nav.openTaskList(SmartViewKey.IMPORTANT) }) { Text(stringResource(R.string.today_see_all)) }
                     })
                 }
-                items(state.important, key = { "i${it.task.id}" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
+                items(state.important, key = { "i${it.task.id}" }, contentType = { "task" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
             }
 
             if (state.showCompleted && state.completedToday.isNotEmpty()) {

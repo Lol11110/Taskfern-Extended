@@ -93,10 +93,13 @@ import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -112,7 +115,7 @@ data class RoutineCard(
     val streak: Int = 0,
 ) {
     val total: Int get() = steps.size
-    val done: Int get() = steps.count { it.checked }
+    val done: Int = steps.count { it.checked }
     val complete: Boolean get() = total > 0 && done >= total
     val progress: Float get() = if (total == 0) 0f else done.toFloat() / total
 }
@@ -139,8 +142,8 @@ class RoutinesViewModel(
         routines.observeRoutines(),
         routines.observeAllSteps(),
         date.flatMapLatest { d -> combine(routines.observeChecksOn(d), routines.observeRoutineStreaks(d)) { c, s -> Triple(d, c, s) } },
-        settings.settings,
-    ) { all, steps, (today, checks, streaks), prefs ->
+        settings.settings.map { it.weekStartsMonday }.distinctUntilChanged(),
+    ) { all, steps, (today, checks, streaks), weekStartsMonday ->
         val checked = checks.map { it.stepId }.toSet()
         val stepsByRoutine = steps.groupBy { it.routineId }
         val cards = all.map { r ->
@@ -157,9 +160,9 @@ class RoutinesViewModel(
             todayCards = cards.filter { !it.routine.paused && it.runsToday }.sortedWith(compareBy({ it.routine.timeMinutes ?: Int.MAX_VALUE }, { it.routine.position })),
             otherCards = cards.filter { !it.routine.paused && !it.runsToday },
             pausedCards = cards.filter { it.routine.paused },
-            weekStartsMonday = prefs.weekStartsMonday,
+            weekStartsMonday = weekStartsMonday,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoutinesUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoutinesUiState())
 
     val templates: StateFlow<List<TemplateEntity>> = templateRepo.observeAll()
         .map { all -> all.filter { it.kind == TemplateKind.ROUTINE } }
@@ -299,7 +302,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                 }
                 if (state.todayCards.isNotEmpty()) {
                     item(key = "h-today") { SectionHeader(stringResource(R.string.routines_section_today), Modifier.animateItem()) }
-                    items(state.todayCards, key = { it.routine.id }) { card ->
+                    items(state.todayCards, key = { it.routine.id }, contentType = { "routine" }) { card ->
                         val open = card.routine.id in expanded
                         TodayRoutineCard(
                             card = card,
@@ -317,7 +320,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                 }
                 if (state.otherCards.isNotEmpty()) {
                     item(key = "h-other") { SectionHeader(stringResource(R.string.routines_section_other), Modifier.animateItem()) }
-                    items(state.otherCards, key = { it.routine.id }) { card ->
+                    items(state.otherCards, key = { it.routine.id }, contentType = { "routine" }) { card ->
                         val next = WeekdayMask.nextRun(card.routine.weekdays, state.today)
                         val nextLabel = next?.let { stringResource(R.string.routines_next_run, Formatters.relativeDay(context, it, state.today)) }
                         CompactRoutineCard(
@@ -330,7 +333,7 @@ fun RoutinesScreen(nav: AppNavigator) {
                 }
                 if (state.pausedCards.isNotEmpty()) {
                     item(key = "h-paused") { SectionHeader(stringResource(R.string.paused), Modifier.animateItem()) }
-                    items(state.pausedCards, key = { it.routine.id }) { card ->
+                    items(state.pausedCards, key = { it.routine.id }, contentType = { "routine" }) { card ->
                         CompactRoutineCard(
                             card = card,
                             subtitle = scheduleLine(context, card.routine, state.weekStartsMonday),

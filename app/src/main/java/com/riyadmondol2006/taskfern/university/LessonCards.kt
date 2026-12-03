@@ -38,6 +38,9 @@ import com.riyadmondol2006.taskfern.ui.theme.glassModalColor
 import com.riyadmondol2006.taskfern.ui.theme.glassPlate
 import androidx.compose.ui.res.pluralStringResource
 import java.time.Duration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -57,15 +60,20 @@ internal fun UniversityDay(
     val context = LocalContext.current
     val glass = LocalGlass.current
     val zone = remember(settings.universityZone) { ZoneId.of(settings.universityZone) }
-    val now by produceState(Instant.now()) {
-        while (true) {
-            val current = System.currentTimeMillis()
-            value = Instant.ofEpochMilli(current)
-            delay(60_000 - current % 60_000)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val now by produceState(Instant.now(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val current = System.currentTimeMillis()
+                value = Instant.ofEpochMilli(current)
+                delay(60_000 - current % 60_000)
+            }
         }
     }
-    val dayRows = lessons.filter { it.date == date }
-    val activeCount = dayRows.count { it.isActiveFor(settings.universitySubgroup) }
+    val dayRows = remember(lessons, date) { lessons.filter { it.date == date } }
+    val activeCount = remember(dayRows, settings.universitySubgroup) {
+        dayRows.count { it.isActiveFor(settings.universitySubgroup) }
+    }
     val content: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(if (glass.enabled) 11.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(if (glass.enabled) glass.spacing else 4.dp)) {
@@ -109,8 +117,8 @@ internal fun UniversityDay(
                 }
             }
             AnimatedContent(date, label = "class day") { day ->
-                val rows = lessons.filter { it.date == day }
-                val active = rows.filter { it.isActiveFor(settings.universitySubgroup) }
+                val rows = remember(lessons, day) { lessons.filter { it.date == day } }
+                val active = remember(rows, settings.universitySubgroup) { rows.filter { it.isActiveFor(settings.universitySubgroup) } }
                 val briefing = remember(day, zone, tasks, active) {
                     DayBriefing.build(day, zone, tasks.map { it.task }, active.map { AgendaItem(it.subject, it.start, it.end, true) })
                 }
@@ -151,8 +159,8 @@ private fun FreeHint(label: String) {
 private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: Instant) {
     val context = LocalContext.current
     val belongs = lesson.belongsTo(settings.universitySubgroup)
-    val start = lesson.date.atTime(lesson.start).atZone(zone).toInstant()
-    val end = lesson.date.atTime(lesson.end).atZone(zone).toInstant()
+    val start = remember(lesson.date, lesson.start, zone) { lesson.date.atTime(lesson.start).atZone(zone).toInstant() }
+    val end = remember(lesson.date, lesson.end, zone) { lesson.date.atTime(lesson.end).atZone(zone).toInstant() }
     val running = lesson.isActiveFor(settings.universitySubgroup) && now >= start && now < end
     val past = now >= end
     val muted = (!belongs && settings.dimOtherSubgroups) || past || lesson.status != "scheduled"

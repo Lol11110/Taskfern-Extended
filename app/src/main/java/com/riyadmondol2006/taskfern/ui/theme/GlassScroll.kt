@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -126,25 +127,27 @@ internal fun Modifier.glassEdgeBlur(
 ): Modifier {
     val glass = LocalGlass.current
     val radius = glass.blurRadius * if (fadeTowardBottom) 2.45f else 1.65f
-    return drawPlainBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            if (size != Size.Unspecified && size.height > 0f) {
-                val radiusPx = radius.toPx()
-                // Include real pixels outside the panel when sampling the blur kernel.
-                padding = radiusPx
-                blur(radiusPx)
-                if (!fadeTowardBottom && glass.refracts) {
-                    lens(12.dp.toPx(), (glass.preferences.effect * 0.06f).dp.toPx())
+    val refraction = if (!fadeTowardBottom && glass.refracts) (glass.preferences.effect * 0.06f).dp else 0.dp
+    val modifier = remember(backdrop, shape, radius, refraction, fadeTowardBottom) {
+        Modifier.drawPlainBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                if (size != Size.Unspecified && size.height > 0f) {
+                    val radiusPx = radius.toPx()
+                    // Include real pixels outside the panel when sampling the blur kernel.
+                    padding = radiusPx
+                    blur(radiusPx)
+                    if (refraction > 0.dp) lens(12.dp.toPx(), refraction.toPx())
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        val fadeLength = (if (fadeTowardBottom) 42.dp else 30.dp).toPx()
+                        maskBlurEdge(fadeLength, fadeTowardBottom)
+                    }
                 }
-                if (Build.VERSION.SDK_INT >= 31) {
-                    val fadeLength = (if (fadeTowardBottom) 42.dp else 30.dp).toPx()
-                    maskBlurEdge(fadeLength, fadeTowardBottom)
-                }
-            }
-        },
-    )
+            },
+        )
+    }
+    return then(modifier)
 }
 
 @RequiresApi(31)

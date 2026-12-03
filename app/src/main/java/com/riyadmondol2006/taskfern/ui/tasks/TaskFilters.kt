@@ -33,33 +33,57 @@ object TaskFilters {
         weekStartsMonday: Boolean = true,
         listId: Long = 0,
         recentSinceMillis: Long = 0,
-    ): List<TaskRow> = when {
-        view == SmartViewKey.LIST -> rows.filter { it.task.listId == listId }
-        view == SmartViewKey.INBOX -> rows.filter { it.task.listId == null }
-        view == SmartViewKey.TODAY -> rows.filter {
-            !it.isPaused() && it.isDayTaskOn(today) && it.task.dueDate?.let { d -> !d.isAfter(today) } == true
+    ): List<TaskRow> {
+        val matches = matcher(view, today, weekStartsMonday, listId, recentSinceMillis) ?: return rows
+        val filtered = rows.filter(matches)
+        return when (view) {
+            SmartViewKey.PLANS -> filtered.sortedWith(compareBy({ it.task.dueDate }, { it.task.dueScope }, { -it.task.priority }))
+            SmartViewKey.RECENT -> filtered.sortedByDescending { it.task.createdAt }
+            else -> filtered
         }
-        view == SmartViewKey.TOMORROW -> rows.filter { !it.isPaused() && !it.task.isPlan && it.task.dueDate == today.plusDays(1) }
+    }
+
+    internal fun count(view: String, rows: List<TaskRow>, today: LocalDate, weekStartsMonday: Boolean, recentSinceMillis: Long): Int =
+        matcher(view, today, weekStartsMonday, listId = 0, recentSinceMillis = recentSinceMillis)?.let(rows::count) ?: rows.size
+
+    private fun matcher(
+        view: String,
+        today: LocalDate,
+        weekStartsMonday: Boolean,
+        listId: Long,
+        recentSinceMillis: Long,
+    ): ((TaskRow) -> Boolean)? = when {
+        view == SmartViewKey.LIST -> { row -> row.task.listId == listId }
+        view == SmartViewKey.INBOX -> { row -> row.task.listId == null }
+        view == SmartViewKey.TODAY -> { row ->
+            !row.isPaused() && row.isDayTaskOn(today) && row.task.dueDate?.let { !it.isAfter(today) } == true
+        }
+        view == SmartViewKey.TOMORROW -> {
+            val tomorrow = today.plusDays(1)
+            val matches: (TaskRow) -> Boolean = { !it.isPaused() && !it.task.isPlan && it.task.dueDate == tomorrow }
+            matches
+        }
         view == SmartViewKey.THIS_WEEK -> {
             val end = endOfWeek(today, weekStartsMonday)
-            // Day tasks this week plus plans for this week (not month/year plans that happen to end this week).
-            rows.filter {
-                !it.isPaused() && (!it.task.isPlan || it.task.dueScope == com.riyadmondol2006.taskfern.data.db.DueScope.WEEK) &&
-                    it.task.dueDate?.let { d -> !d.isBefore(today) && !d.isAfter(end) } == true
+            // Day tasks this week and plans for this week.
+            val matches: (TaskRow) -> Boolean = { row ->
+                !row.isPaused() && (!row.task.isPlan || row.task.dueScope == com.riyadmondol2006.taskfern.data.db.DueScope.WEEK) &&
+                    row.task.dueDate?.let { !it.isBefore(today) && !it.isAfter(end) } == true
             }
+            matches
         }
-        view == SmartViewKey.PLANS -> rows.filter { it.task.isPlan && !it.task.dueDate!!.isBefore(today) }
-            .sortedWith(compareBy({ it.task.dueDate }, { it.task.dueScope }, { -it.task.priority }))
-        view == SmartViewKey.OVERDUE -> rows.filter { !it.isPaused() && it.task.dueDate?.isBefore(today) == true }
-        view == SmartViewKey.UPCOMING -> rows.filter { !it.isPaused() && !it.task.isPlan && it.task.dueDate?.isAfter(today) == true }
-        view == SmartViewKey.IMPORTANT -> rows.filter { it.task.priority == Priority.HIGH }
-        view == SmartViewKey.NO_DATE -> rows.filter { it.task.dueDate == null }
-        view == SmartViewKey.RECENT -> rows.filter { it.task.createdAt >= recentSinceMillis }.sortedByDescending { it.task.createdAt }
+        view == SmartViewKey.PLANS -> { row -> row.task.isPlan && !row.task.dueDate!!.isBefore(today) }
+        view == SmartViewKey.OVERDUE -> { row -> !row.isPaused() && row.task.dueDate?.isBefore(today) == true }
+        view == SmartViewKey.UPCOMING -> { row -> !row.isPaused() && !row.task.isPlan && row.task.dueDate?.isAfter(today) == true }
+        view == SmartViewKey.IMPORTANT -> { row -> row.task.priority == Priority.HIGH }
+        view == SmartViewKey.NO_DATE -> { row -> row.task.dueDate == null }
+        view == SmartViewKey.RECENT -> { row -> row.task.createdAt >= recentSinceMillis }
         view.startsWith(SmartViewKey.TAG_PREFIX) -> {
             val tag = view.removePrefix(SmartViewKey.TAG_PREFIX)
-            rows.filter { tag in it.task.tagList }
+            val matches: (TaskRow) -> Boolean = { tag in it.task.tagList }
+            matches
         }
-        else -> rows
+        else -> null
     }
 
     /** Extra, user-chosen filters on top of a view. */

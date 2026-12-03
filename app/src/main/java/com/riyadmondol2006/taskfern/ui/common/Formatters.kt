@@ -20,9 +20,25 @@ fun currentLocale(): Locale = androidx.compose.ui.platform.LocalConfiguration.cu
 /** Locale-aware, human date and time labels ("Today", "Tomorrow 9:00", "Fri 14 Nov"). */
 object Formatters {
 
+    private data class PatternKey(val pattern: String, val locale: Locale, val localized: Boolean)
+
+    private val patterns = object : LinkedHashMap<PatternKey, DateTimeFormatter>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PatternKey, DateTimeFormatter>): Boolean = size > 16
+    }
+
+    private fun formatter(pattern: String, localized: Boolean = false): DateTimeFormatter {
+        val locale = Locale.getDefault()
+        return synchronized(patterns) {
+            patterns.getOrPut(PatternKey(pattern, locale, localized)) {
+                val resolved = if (localized) DateFormat.getBestDateTimePattern(locale, pattern) else pattern
+                DateTimeFormatter.ofPattern(resolved, locale)
+            }
+        }
+    }
+
     fun time(context: Context, time: LocalTime): String {
         val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
-        return time.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+        return time.format(formatter(pattern))
     }
 
     fun minutesOfDay(context: Context, minutes: Int): String = time(context, LocalTime.of(minutes / 60 % 24, minutes % 60))
@@ -41,19 +57,12 @@ object Formatters {
 
     fun shortDate(date: LocalDate, today: LocalDate = LogicalDay.today()): String {
         val skeleton = if (date.year == today.year) "EEE d MMM" else "d MMM yyyy"
-        val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton)
-        return date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+        return date.format(formatter(skeleton, localized = true))
     }
 
-    fun longDate(date: LocalDate): String {
-        val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEE d MMMM")
-        return date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
-    }
+    fun longDate(date: LocalDate): String = date.format(formatter("EEEE d MMMM", localized = true))
 
-    fun monthYear(date: LocalDate): String {
-        val pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), "MMMM yyyy")
-        return date.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
-    }
+    fun monthYear(date: LocalDate): String = date.format(formatter("MMMM yyyy", localized = true))
 
     fun mediumDate(date: LocalDate): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
 
@@ -76,7 +85,7 @@ object Formatters {
                 PlanPeriods.Relative.NEXT -> context.getString(R.string.plan_next_month)
                 PlanPeriods.Relative.OTHER -> {
                     val skeleton = if (end.year == today.year) "MMMM" else "MMMM yyyy"
-                    end.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton), Locale.getDefault()))
+                    end.format(formatter(skeleton, localized = true))
                 }
             }
             else -> when (l.relative) {

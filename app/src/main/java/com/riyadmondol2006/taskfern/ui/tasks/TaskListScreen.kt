@@ -75,11 +75,15 @@ import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
 import com.riyadmondol2006.taskfern.ui.theme.LocalTaskfernColors
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -137,13 +141,15 @@ class TaskListViewModel(
     private val listFlow: Flow<TaskListEntity?> =
         if (view == SmartViewKey.LIST) combine(tasks.observeLists(), flowOf(listId)) { l, id -> l.firstOrNull { it.id == id } } else flowOf(null)
 
-    val state: StateFlow<TaskListState> = combine(source, settings.settings, refinement, listFlow, tasks.observeTags()) { rows, s, refine, list, tags ->
+    private val preferences = settings.settings.map { it.taskSort to it.weekStartsMonday }.distinctUntilChanged()
+
+    val state: StateFlow<TaskListState> = combine(source, preferences, refinement, listFlow, tasks.observeTags()) { rows, (taskSort, weekStartsMonday), refine, list, tags ->
         val today = LogicalDay.today()
-        val sort = if (view == SmartViewKey.RECENT) TaskSort.CREATED else s.taskSort
+        val sort = if (view == SmartViewKey.RECENT) TaskSort.CREATED else taskSort
         val sections: List<Pair<SectionKey?, List<TaskRow>>> = when (mode) {
             Mode.OPEN -> {
                 val filtered = TaskFilters.refine(
-                    TaskFilters.filter(view, rows, today, s.weekStartsMonday, listId, System.currentTimeMillis() - 7L * 24 * 3600 * 1000),
+                    TaskFilters.filter(view, rows, today, weekStartsMonday, listId, System.currentTimeMillis() - 7L * 24 * 3600 * 1000),
                     refine,
                 )
                 val sorted = TaskFilters.sort(filtered, sort)
@@ -154,7 +160,7 @@ class TaskListViewModel(
                         TaskFilters.groupByDay(sorted).map { (d, r) -> SectionKey.Day(d) to r }
                     sort == TaskSort.SMART && view in setOf(SmartViewKey.LIST, SmartViewKey.INBOX, SmartViewKey.ALL, SmartViewKey.IMPORTANT) ||
                         view.startsWith(SmartViewKey.TAG_PREFIX) && sort == TaskSort.SMART ->
-                        TaskFilters.groupByBucket(sorted, today, s.weekStartsMonday).map { (b, r) -> SectionKey.Bucket(b) to r }
+                        TaskFilters.groupByBucket(sorted, today, weekStartsMonday).map { (b, r) -> SectionKey.Bucket(b) to r }
                     else -> listOf(null to sorted)
                 }
             }
@@ -163,8 +169,8 @@ class TaskListViewModel(
             }.map { (d, r) -> SectionKey.Day(d) to r }
             else -> listOf(null to rows)
         }
-        TaskListState(true, sections.filter { it.second.isNotEmpty() }, list, sort, refine, tags, s.weekStartsMonday)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskListState())
+        TaskListState(true, sections.filter { it.second.isNotEmpty() }, list, sort, refine, tags, weekStartsMonday)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TaskListState())
 
     fun setSort(sort: TaskSort) = viewModelScope.launch { settings.setTaskSort(sort) }
 
@@ -337,7 +343,7 @@ fun TaskListScreen(nav: AppNavigator, view: String, listId: Long) {
                         )
                     }
                 }
-                items(rows, key = { it.task.id }) { row ->
+                items(rows, key = { it.task.id }, contentType = { "task" }) { row ->
                     when {
                         vm.isTrash -> TrashRow(row, onRestore = { vm.restore(row) }, onDelete = { vm.deleteForever(row) })
                         vm.isArchived -> TrashRow(row, onRestore = { vm.unarchive(row) }, onDelete = null, restoreIsUnarchive = true, onOpen = { nav.openTask(row.task.id) })
