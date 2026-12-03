@@ -13,6 +13,16 @@ Taskfern Extended — форк [Taskfern](https://github.com/riyadmondol2006/Tas
 - **AMOLED Glass.** Чёрная тема, компактные карточки расписания, плавающая навигация и плавное размытие фона под панелями.
 - **Оптимизация.** Календарь переиспользует сетку месяца, а напоминания загружаются пакетно. Тяжёлые расчёты списков вынесены с UI-потока. [Замеры на OnePlus 13](docs/PERFORMANCE_2_1_4.md)
 
+## Скриншоты
+
+| Сегодня | Календарь | Настройки AMOLED Glass |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/extended/today.png" width="240" alt="Расписание, текущая пара и личные задачи"> | <img src="docs/screenshots/extended/calendar.png" width="240" alt="Неделя в календаре с занятиями и задачами выбранного дня"> | <img src="docs/screenshots/extended/glass-settings.png" width="240" alt="Настройки качества и интенсивности стеклянных эффектов"> |
+
+**Live Alert на OnePlus 13** показывает обратный отсчёт до конца пары.
+
+<img src="docs/screenshots/extended/oneplus-live-alert.png" width="640" alt="Таймер пары рядом с фронтальной камерой OnePlus 13">
+
 ## Установка
 
 APK 2.1.4 — отладочная сборка для Android 8 и новее. Она устанавливается рядом с оригинальным Taskfern и отображается как **Taskfern Debug**. Обновление поверх существующей отладочной сборки требует совпадения подписи. [Сборка из исходников и установка через ADB](docs/BUILD_AND_INSTALL.md)
