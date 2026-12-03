@@ -2,14 +2,14 @@
   <img src="docs/assets/taskfern-icon-512.png" alt="Taskfern logo: a fern frond growing out of a check mark" width="120">
 </p>
 
-<h1 align="center">Taskfern — Open-Source Android To-Do List, Daily Planner &amp; Reminders</h1>
+<h1 align="center">Taskfern Extended — Offline Android Planner</h1>
 
 <p align="center">
   <strong>A beautiful, offline-first Android task manager with recurring reminders, shopping lists, routines, calendar planning, and interactive Material 3 widgets.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/riyadmondol2006/Taskfern/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/riyadmondol2006/Taskfern?label=release&color=2F6B4F"></a>
+  <a href="https://github.com/riyadmondol2006/Taskfern/releases/latest"><img alt="Upstream release" src="https://img.shields.io/github/v/release/riyadmondol2006/Taskfern?label=upstream&color=2F6B4F"></a>
   <a href="https://github.com/riyadmondol2006/Taskfern/actions/workflows/release.yml"><img alt="Release workflow" src="https://github.com/riyadmondol2006/Taskfern/actions/workflows/release.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2F6B4F"></a>
   <img alt="Android 8.0 or newer" src="https://img.shields.io/badge/Android-8.0%2B-2F6B4F">
@@ -17,15 +17,25 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/riyadmondol2006/Taskfern/releases/latest"><strong>⬇ Download the latest APK</strong></a>
+  <a href="https://github.com/riyadmondol2006/Taskfern/releases/latest"><strong>Download the original Taskfern APK</strong></a>
 </p>
+
+**Taskfern Extended** is a fork of [Taskfern](https://github.com/riyadmondol2006/Taskfern) by riyadmondol2006.
+It adds an opt-in university timetable, Taskfern Plan JSON exchange, a configurable morning briefing, class and
+task Live Updates, and AMOLED Glass. Build the Extended debug APK from this source to install it alongside the
+original release.
+
+- [Extended development history](CHANGELOG_EXTENDED.md)
+- [Build and install Extended](docs/BUILD_AND_INSTALL.md)
+- [Taskfern Plan format](docs/PLAN_FORMAT.md)
+- [Live Updates and device compatibility](docs/LIVE_ALERTS.md)
+- [OnePlus performance measurements](docs/PERFORMANCE_2_1_4.md)
 
 Taskfern is a **free Android task manager** and **daily planner** that keeps everything on your phone. Plan your day
 on a calm Today dashboard, add tasks in a couple of taps, get **reliable reminders**, repeat tasks the way you
 actually need, tick off groceries one-handed, follow daily routines and check things off right from your **home-screen
 widgets**. It is an **open-source Android productivity app** built with Kotlin and Jetpack Compose — no account,
-no ads and no trackers. The only time it goes online is an optional, once-a-day check for a new version that you
-can turn off.
+no ads and no trackers. Extended can use HTTPS for optional update checks and user-configured university timetable sync.
 
 <p align="center">
   <img src="docs/screenshots/01-today.png" width="24%" alt="Today dashboard with progress, overdue and today's tasks">
@@ -205,15 +215,14 @@ your wallpaper (Android 12+) or pick one of five accent palettes: Fern, Moss, Oc
 ## Offline-first design
 
 Taskfern stores everything in an on-device database and works the same in flight mode. There is no sync server and
-no sign-in. The optional update check is the only network use, and the app works the same without it. The download is about 4 MB, and a cold start took about 0.2 s on the test Pixel 6.
+no sign-in. Personal planning and cached timetables are available offline. The update check and timetable refresh need
+a network connection.
 
 ## Privacy
 
 - No account, no ads, no analytics, no crash reporting, no Google Play services or Firebase.
-- **One optional network request.** Taskfern has the `INTERNET` permission only for the update check. On the first
-  start it asks whether to check automatically; if you agree, it sends one HTTPS request to `api.github.com` at most
-  once a day to read the newest version number. Nothing about you or your tasks is sent; like any web request, GitHub
-  sees your IP address. Turn it off any time in *Settings → Updates*.
+- **Optional network features.** Extended makes HTTPS requests to the configured update repository and the official
+  university timetable when those features are used. See [Privacy](PRIVACY.md).
 - The build fails if a dependency adds network-state, Wi-Fi-state, broad storage or advertising-ID permissions.
 - Android cloud backup is disabled for Taskfern; your backups are files you choose where to keep.
 
@@ -225,12 +234,13 @@ See [PRIVACY.md](PRIVACY.md).
 | --- | --- |
 | Minimum | Android 8.0 (API 26) |
 | Target | Android 17 (API 37) |
-| Tested on | Google Pixel 6, Android 17 |
+| Tested on | Extended checks on OnePlus 13 with Android 17 and OxygenOS 17. Upstream checks on Google Pixel 6. |
 | Layouts | Phones in portrait and landscape (navigation rail on wide screens), large font sizes; wide-screen layouts are not yet tested on a physical tablet |
 
 ## Installation
 
-Taskfern is distributed **only** through GitHub Releases.
+For Extended, use the [source build instructions](docs/BUILD_AND_INSTALL.md). The steps below install the original
+upstream release.
 
 1. On your Android phone open **https://github.com/riyadmondol2006/Taskfern/releases/latest**.
 2. Download `Taskfern-vX.Y.Z-release.apk` from *Assets*.
@@ -239,7 +249,7 @@ Taskfern is distributed **only** through GitHub Releases.
 4. Open Taskfern. When you first set a reminder, allow notifications. For on-the-minute reminders, allow
    *Alarms & reminders* in *Settings → Reminders & notifications*.
 
-Only download Taskfern from this repository. Copies from other sites may be modified.
+The upstream release uses the original project's signing key. An Extended debug build installs as a separate package.
 
 ### Verify the download (optional)
 
@@ -253,6 +263,9 @@ The release notes also show the SHA-256 fingerprint of the signing certificate; 
 `apksigner verify --print-certs Taskfern-vX.Y.Z-release.apk`.
 
 ## Updating the app
+
+Install a newer Extended build over an existing Extended build signed with the same key. The default update
+repository and the release links below point to the original app.
 
 If you turned on *Check for updates automatically* (asked on first start, or *Settings → Updates*), Taskfern shows a
 popup when a newer release is published: the new version, short release notes and three buttons — **Download** opens
@@ -270,8 +283,7 @@ factory reset) export a backup.
 Requirements: JDK 21 and the Android SDK with platform 37.
 
 ```bash
-git clone https://github.com/riyadmondol2006/Taskfern.git
-cd Taskfern
+# Run these commands in your checkout of Taskfern Extended.
 ./gradlew :app:assembleDebug           # app/build/outputs/apk/debug/app-debug.apk ("Taskfern Debug")
 ./gradlew :app:testDebugUnitTest       # unit tests
 ./gradlew :app:lintDebug               # Android Lint
@@ -289,18 +301,18 @@ the [implementation plan](docs/IMPLEMENTATION_PLAN.md) and the [product research
 
 ## GitHub Actions and releases
 
-- [`release.yml`](.github/workflows/release.yml) — every push to `main` runs unit tests, Lint and builds, then signs,
-  verifies and publishes a GitHub Release with the APK and its checksum.
+- [`release.yml`](.github/workflows/release.yml) — the upstream workflow verifies builds and publishes signed APKs for
+  the original repository. The publishing job is disabled for forks.
 - [`ci.yml`](.github/workflows/ci.yml) — pull requests and other branches: tests, Lint and builds, without secrets.
 
-### Automatic versioning
+### Upstream automatic versioning
 
 | versionCode | versionName | Tag | APK |
 | --- | --- | --- | --- |
 | Release workflow run number | `1.0.<versionCode>` | `v1.0.<versionCode>` | `Taskfern-v1.0.<versionCode>-release.apk` |
 
 Re-running a workflow produces the same version and does not publish twice; an old run re-run after a newer release
-does not publish a downgrade; nothing is committed back to the repository. Local builds are `1.0.0-dev`. Full details:
+does not publish a downgrade. Extended uses separate development tags and local version names. Full details:
 [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Signing configuration
@@ -328,15 +340,13 @@ how you get your data back.
 
 **Does it sync between devices?** No. Taskfern is deliberately offline. Use backup and restore to move data.
 
-**Does Taskfern go online?** Only for the optional update check: at most once a day it asks GitHub for the newest
-release. It sends no data about you or your tasks, and you can turn it off in *Settings → Updates*.
+**Does Taskfern Extended go online?** It can check GitHub for updates and fetch the configured timetable from the
+university. Tasks stay on the device. See [Privacy](PRIVACY.md).
 
-**How do I get updates?** With the update check on, Taskfern shows a popup when a new version is out; tap
-**Download**, open the file and install it over the current app. Otherwise download it from the
-[latest release](https://github.com/riyadmondol2006/Taskfern/releases/latest).
+**How do I update Extended?** Build a newer checkout and install the APK over the existing Extended build with the same
+signing key. The default upstream release link is for the original app.
 
-**Why isn't it on Google Play?** It is published on GitHub Releases, where every build is reproducible from the
-public source and signed by the project.
+**Is there a Google Play build?** Extended is built from source. The original project publishes APKs on GitHub Releases.
 
 **Why did a reminder arrive late?** Without *Alarms & reminders* permission, or with aggressive battery saving on some
 phones, Android may delay alarms. See [Troubleshooting](#troubleshooting).
@@ -366,7 +376,7 @@ Taskfern is released under the [MIT License](LICENSE). Copyright © 2026 riyadmo
 ## Credits
 
 Built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, WorkManager, Jetpack Glance and kotlinx libraries
-(Apache License 2.0). The Taskfern name, logo and icon are original to this project. User needs were informed by the
+(Apache License 2.0). The Taskfern name, logo and icon come from the upstream project. User needs were informed by the
 sources in [docs/PRODUCT_RESEARCH.md](docs/PRODUCT_RESEARCH.md).
 
 ## Support

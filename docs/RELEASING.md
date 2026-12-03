@@ -1,6 +1,8 @@
 # Releasing Taskfern
 
-Taskfern is distributed only through GitHub Releases as a signed APK. There is no Google Play build.
+This document describes the original Taskfern release workflow. The publish job is disabled in forks. Extended
+milestones use `taskfern-extended-*` tags and are listed in the [Extended development history](../CHANGELOG_EXTENDED.md).
+Build the Extended APK locally using the [build instructions](BUILD_AND_INSTALL.md).
 
 ## What happens on every push to `main`
 
@@ -39,7 +41,7 @@ Pull requests and other branches run [CI](../.github/workflows/ci.yml) without a
   the job ends without publishing.
 - **No version-bump commits.** Nothing is committed back to the repository, so there are no release loops.
 - `versionCode` is checked to stay within Android's limit (≤ 2,100,000,000).
-- Local builds need no CI variables: they are `1.0.0-dev` with versionCode `1`. You can override with
+- Extended local builds read their default version from `app/build.gradle.kts`. You can override it with
   `-Ptaskfern.versionCode=… -Ptaskfern.versionName=…` or the `TASKFERN_VERSION_CODE`/`TASKFERN_VERSION_NAME`
   environment variables. `./gradlew printVersion` shows the values.
 - To start a new major or minor line, change `TASKFERN_MAJOR`/`TASKFERN_MINOR` in the workflow's environment (they
