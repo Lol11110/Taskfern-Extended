@@ -4,6 +4,13 @@ This document describes the original Taskfern release workflow. The publish job 
 milestones use `taskfern-extended-*` tags and are listed in the [Extended development history](../CHANGELOG_EXTENDED.md).
 Build the Extended APK locally using the [build instructions](BUILD_AND_INSTALL.md).
 
+## Taskfern Extended release policy
+
+Each new Extended version gets its own Git tag, GitHub Release, and freshly built APK.
+Use the release version for the APK version name and increase Android's version code.
+Attach the SHA-256 checksum, preserve the package ID and signing certificate for in-place upgrades,
+and update the direct APK link in the README. Keep changes and downloads for the new version in its own release.
+
 ## What happens on every push to `main`
 
 The [Release workflow](../.github/workflows/release.yml) runs two jobs:
