@@ -1,4 +1,7 @@
 <resources>
+    <string name="uni_choose_language">Choose Wednesday English class</string>
+    <string name="uni_chosen_language">Wednesday English class · %1$s</string>
+    <string name="uni_language_default">Follow my subgroup</string>
   <string name="uni_title">University schedule</string>
   <string name="uni_provider">Kazan National Research Technological University (KNRTU)</string>
   <string name="uni_group">Group</string>

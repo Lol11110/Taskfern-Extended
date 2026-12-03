@@ -135,7 +135,7 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository,
         } else gridRange(m, monday)
     }.distinctUntilChanged()
 
-    val classes = range.flatMapLatest { (from, to) -> university.period(from, to, LessonSelection.VISIBLE) }
+    val classes = range.flatMapLatest { (from, to) -> university.period(from, to, LessonSelection.ALL) }
 
     private val grid = range.flatMapLatest { (from, to) ->
         val projections = tasks.observeOpenRecurringDueBefore(to).distinctUntilChanged().map { recurring ->
@@ -204,9 +204,8 @@ fun CalendarScreen(nav: AppNavigator) {
     val classes by vm.classes.collectAsStateWithLifecycle(initialValue = emptyList())
     val lessons = remember(classes, state.selected) { classes.filter { it.date == state.selected } }
     val uniSettings by universityContainer.settings.settings.collectAsStateWithLifecycle(initialValue = com.riyadmondol2006.taskfern.data.prefs.Settings())
-    val subgroup = uniSettings.universitySubgroup
-    val classCounts = remember(classes, subgroup) {
-        classes.filter { it.isActiveFor(subgroup) }.groupingBy { it.date }.eachCount()
+    val classCounts = remember(classes, uniSettings.universitySubgroup, uniSettings.wednesdayLanguageSubgroups) {
+        classes.filter { it.isActiveFor(uniSettings) }.groupingBy { it.date }.eachCount()
     }
     val calendar = remember(state, classCounts) {
         val marks = state.marks.toMutableMap()
@@ -217,8 +216,8 @@ fun CalendarScreen(nav: AppNavigator) {
         state.copy(marks = marks)
     }
     val zone = remember(uniSettings.universityZone) { ZoneId.of(uniSettings.universityZone) }
-    val clashes = remember(state.dayRows, lessons, subgroup, zone) {
-        overlappingTasks(state.dayRows, lessons.filter { it.isActiveFor(subgroup) }, zone)
+    val clashes = remember(state.dayRows, lessons, uniSettings.universitySubgroup, uniSettings.wednesdayLanguageSubgroups, zone) {
+        overlappingTasks(state.dayRows, lessons.filter { it.isActiveFor(uniSettings) }, zone)
     }
     TaskEventsEffect(vm)
 

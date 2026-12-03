@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalTime
 
-data class LessonStart(val date: LocalDate, val start: LocalTime, val subgroup: String?)
+data class LessonStart(val date: LocalDate, val start: LocalTime, val subgroup: String?, val subject: String)
 
 @Dao
 interface UniversityDao {
@@ -17,7 +17,7 @@ interface UniversityDao {
     fun period(groupName: String, from: LocalDate, to: LocalDate): Flow<List<Lesson>>
 
     @Query("""
-        SELECT DISTINCT date, start, subgroup FROM university_events
+        SELECT DISTINCT date, start, subgroup, subject FROM university_events
         WHERE groupName = :groupName AND status = 'scheduled' AND date BETWEEN :from AND :to
     """)
     suspend fun scheduledStarts(groupName: String, from: LocalDate, to: LocalDate): List<LessonStart>

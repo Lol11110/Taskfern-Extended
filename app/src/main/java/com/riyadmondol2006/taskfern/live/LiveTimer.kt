@@ -109,7 +109,7 @@ class LiveTimer(private val context: Context, private val c: AppContainer) {
             "lesson" -> {
                 if (!settings.liveLessons) return null
                 val lesson = c.database.universityDao().get(s.id)?.takeIf {
-                    it.groupName == settings.universityGroup && it.isActiveFor(settings.universitySubgroup)
+                    it.groupName == settings.universityGroup && it.isActiveFor(settings)
                 } ?: return null
                 val zone = c.university.zone()
                 val start = lesson.date.atTime(lesson.start).atZone(zone).toInstant().toEpochMilli()

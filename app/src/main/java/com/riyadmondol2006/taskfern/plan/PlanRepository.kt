@@ -73,7 +73,7 @@ class PlanRepository(private val db: TaskfernDatabase, private val events: DataE
         val configuration = university?.configuration()
         val universityZone = configuration?.universityZone
         val schedule = lessons.map { PlanEvent(it.id, it.source, true, universityZone, it.subject, it.date.toString(), it.start.toString(),
-            it.end.toString(), it.room, it.building, it.lessonType, it.teacher, it.subgroup, configuration?.let { settings -> it.isActiveFor(settings.universitySubgroup) }) }
+            it.end.toString(), it.room, it.building, it.lessonType, it.teacher, it.subgroup, configuration?.let { settings -> it.isActiveFor(settings) }) }
         PlanFile("taskfern-plan", 1, ZoneId.systemDefault().id, tasks, schedule)
     }
 

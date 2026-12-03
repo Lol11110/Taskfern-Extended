@@ -26,15 +26,8 @@ import java.util.concurrent.TimeUnit
 
 enum class LessonSelection { ACTIVE, VISIBLE, ALL }
 
-internal fun Lesson.belongsTo(subgroup: String): Boolean = this.subgroup.matchesSubgroup(subgroup)
-
-private fun String?.matchesSubgroup(subgroup: String): Boolean =
-    subgroup == "0" || isNullOrBlank() || this == subgroup
-
-internal fun Lesson.isActiveFor(subgroup: String): Boolean = status == "scheduled" && belongsTo(subgroup)
-
-internal fun nextActiveLesson(ordered: List<Lesson>, subgroup: String, zone: ZoneId, now: Instant): Lesson? =
-    ordered.firstOrNull { it.isActiveFor(subgroup) && it.date.atTime(it.start).atZone(zone).toInstant() > now }
+internal fun nextActiveLesson(ordered: List<Lesson>, settings: Settings, zone: ZoneId, now: Instant): Lesson? =
+    ordered.firstOrNull { it.isActiveFor(settings) && it.startInstant(zone) > now }
 
 class UniversitySchedule(private val db: TaskfernDatabase, private val settings: SettingsRepository,
                          private val provider: ScheduleProvider = KnrtuScheduleProvider()) {
@@ -42,12 +35,16 @@ class UniversitySchedule(private val db: TaskfernDatabase, private val settings:
     private val mutex = Mutex()
 
     fun period(from: LocalDate, to: LocalDate, selection: LessonSelection = LessonSelection.ACTIVE): Flow<List<Lesson>> =
-        settings.settings.map { Triple(it.universityGroup, it.universitySubgroup, it.showOtherSubgroups) }
-            .distinctUntilChanged().flatMapLatest { (group, subgroup, showOthers) ->
-                dao.period(group, from, to).map { lessons ->
+        settings.settings.distinctUntilChanged { old, new ->
+            old.universityGroup == new.universityGroup && (selection == LessonSelection.ALL ||
+                old.universitySubgroup == new.universitySubgroup &&
+                old.showOtherSubgroups == new.showOtherSubgroups &&
+                old.wednesdayLanguageSubgroups == new.wednesdayLanguageSubgroups)
+        }.flatMapLatest { configuration ->
+                dao.period(configuration.universityGroup, from, to).map { lessons ->
                     when (selection) {
-                        LessonSelection.ACTIVE -> lessons.filter { it.isActiveFor(subgroup) }
-                        LessonSelection.VISIBLE -> lessons.filter { showOthers || it.belongsTo(subgroup) }
+                        LessonSelection.ACTIVE -> lessons.filter { it.isActiveFor(configuration) }
+                        LessonSelection.VISIBLE -> lessons.filter { configuration.showOtherSubgroups || it.belongsTo(configuration) }
                         LessonSelection.ALL -> lessons
                     }
                 }
@@ -55,7 +52,8 @@ class UniversitySchedule(private val db: TaskfernDatabase, private val settings:
 
     internal suspend fun scheduledStarts(s: Settings, from: LocalDate, to: LocalDate, zone: ZoneId): List<Instant> =
         dao.scheduledStarts(s.universityGroup, from, to).mapNotNull { lesson ->
-            if (lesson.subgroup.matchesSubgroup(s.universitySubgroup)) lesson.date.atTime(lesson.start).atZone(zone).toInstant()
+            if (s.attendsLesson(s.universityGroup, lesson.date, lesson.subject, lesson.subgroup))
+                lesson.date.atTime(lesson.start).atZone(zone).toInstant()
             else null
         }
 

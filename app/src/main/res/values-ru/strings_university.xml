@@ -1,4 +1,7 @@
 <resources>
+    <string name="uni_choose_language">Выбрать пару английского</string>
+    <string name="uni_chosen_language">Английский · %1$s</string>
+    <string name="uni_language_default">По моей подгруппе</string>
   <string name="uni_title">Расписание университета</string>
   <string name="uni_provider">Казанский национальный исследовательский технологический университет (КНИТУ)</string>
   <string name="uni_group">Группа</string>

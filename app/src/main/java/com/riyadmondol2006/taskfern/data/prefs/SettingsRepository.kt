@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,6 +45,7 @@ data class Settings(
     val universityGroup: String = "861-912",
     val universityFaculty: Int = 320,
     val universitySubgroup: String = "1",
+    val wednesdayLanguageSubgroups: Map<String, String> = emptyMap(),
     val showOtherSubgroups: Boolean = true,
     val dimOtherSubgroups: Boolean = true,
     val freeTimeMinimum: Int = 20,
@@ -108,6 +110,7 @@ class SettingsRepository(private val context: Context) {
         val universityGroup = stringPreferencesKey("universityGroup")
         val universityFaculty = intPreferencesKey("universityFaculty")
         val mainSubgroup = stringPreferencesKey("universityMainSubgroup")
+        val wednesdayLanguageSubgroups = stringSetPreferencesKey("wednesdayLanguageSubgroups")
         val showOtherSubgroups = booleanPreferencesKey("showOtherSubgroups")
         val dimOtherSubgroups = booleanPreferencesKey("dimOtherSubgroups")
         val freeTimeMinimum = intPreferencesKey("freeTimeMinimum")
@@ -156,6 +159,9 @@ class SettingsRepository(private val context: Context) {
             universityGroup = p[Keys.universityGroup] ?: d.universityGroup,
             universityFaculty = p[Keys.universityFaculty] ?: d.universityFaculty,
             universitySubgroup = p[Keys.mainSubgroup] ?: p[Keys.universitySubgroup]?.takeUnless { it == "0" } ?: d.universitySubgroup,
+            wednesdayLanguageSubgroups = p[Keys.wednesdayLanguageSubgroups].orEmpty().associate {
+                it.substringBeforeLast('=') to it.substringAfterLast('=')
+            },
             showOtherSubgroups = p[Keys.showOtherSubgroups] ?: d.showOtherSubgroups,
             dimOtherSubgroups = p[Keys.dimOtherSubgroups] ?: d.dimOtherSubgroups,
             freeTimeMinimum = p[Keys.freeTimeMinimum] ?: d.freeTimeMinimum,
@@ -192,6 +198,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setLiveAutoLessons(enabled: Boolean) = context.dataStore.edit {
         it[Keys.liveAutoLessons] = enabled
+    }
+
+    internal suspend fun setWednesdayLanguageSubgroup(key: String, subgroup: String?) = context.dataStore.edit {
+        val choices = it[Keys.wednesdayLanguageSubgroups].orEmpty().filterNot { entry -> entry.substringBeforeLast('=') == key }
+        it[Keys.wednesdayLanguageSubgroups] = if (subgroup == null) choices.toSet() else (choices + "$key=$subgroup").toSet()
     }
 
     suspend fun setUniversity(group: String, faculty: Int, subgroup: String, zone: String, auto: Boolean, hours: Int, reminder: Int, color: Int,

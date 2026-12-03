@@ -104,7 +104,7 @@ fun TodayScreen(nav: AppNavigator) {
     var dayOffset by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0L) }
     val classDate = state.date.plusDays(dayOffset)
     val lessons by remember(classDate) {
-        universityContainer.university.period(classDate, classDate, LessonSelection.VISIBLE)
+        universityContainer.university.period(classDate, classDate, LessonSelection.ALL)
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val planned by remember(classDate) { universityContainer.tasks.observeDueBetween(classDate, classDate) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -124,9 +124,8 @@ fun TodayScreen(nav: AppNavigator) {
     val glass = LocalGlass.current
     val dockPadding = LocalGlassDockPadding.current
     val zone = remember(uniSettings.universityZone) { java.time.ZoneId.of(uniSettings.universityZone) }
-    val subgroup = uniSettings.universitySubgroup
-    val clashes = remember(planned, lessons, subgroup, zone) {
-        com.riyadmondol2006.taskfern.university.overlappingTasks(planned, lessons.filter { it.isActiveFor(subgroup) }, zone)
+    val clashes = remember(planned, lessons, uniSettings.universitySubgroup, uniSettings.wednesdayLanguageSubgroups, zone) {
+        com.riyadmondol2006.taskfern.university.overlappingTasks(planned, lessons.filter { it.isActiveFor(uniSettings) }, zone)
     }
 
     GlassScrollScaffold(

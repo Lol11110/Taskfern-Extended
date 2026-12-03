@@ -1,5 +1,6 @@
 package com.riyadmondol2006.taskfern.university
 
+import com.riyadmondol2006.taskfern.data.prefs.Settings
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.*
@@ -41,14 +42,14 @@ class KnrtuHtmlTest {
         val first = rows.first { it.subgroup == "1" }
         val second = rows.first { it.subgroup == "2" }
         val common = rows.first { it.subgroup == null }
-        assertTrue(first.isActiveFor("1"))
-        assertFalse(second.isActiveFor("1"))
-        assertTrue(second.belongsTo("2"))
-        assertTrue(second.isActiveFor("2"))
-        assertFalse(first.isActiveFor("2"))
-        assertTrue(common.isActiveFor("1"))
-        assertTrue(common.isActiveFor("2"))
-        assertFalse(first.copy(status = "unconfirmed").isActiveFor("1"))
+        assertTrue(first.isActiveFor(Settings()))
+        assertFalse(second.isActiveFor(Settings()))
+        assertTrue(second.belongsTo(Settings(universitySubgroup = "2")))
+        assertTrue(second.isActiveFor(Settings(universitySubgroup = "2")))
+        assertFalse(first.isActiveFor(Settings(universitySubgroup = "2")))
+        assertTrue(common.isActiveFor(Settings()))
+        assertTrue(common.isActiveFor(Settings(universitySubgroup = "2")))
+        assertFalse(first.copy(status = "unconfirmed").isActiveFor(Settings()))
     }
 
     @Test fun otherSubgroupNeitherBecomesNextNorBlocksFreeTime() {
@@ -57,22 +58,43 @@ class KnrtuHtmlTest {
         val rows = KnrtuHtml.week(html(date.toString()), "861-912", date, 1).lessons.filter { it.date == date }
         val other = rows.first { it.subgroup == "2" }
         val common = rows.first { it.subgroup == null }.copy(start = other.end.plusMinutes(25), end = other.end.plusMinutes(85))
-        val next = nextActiveLesson(listOf(other, common), "1", zone,
+        val next = nextActiveLesson(listOf(other, common), Settings(), zone,
             date.atTime(other.start.minusMinutes(1)).atZone(zone).toInstant())
         assertEquals(common, next)
         val first = rows.first { it.subgroup == "1" }.copy(end = other.start.minusMinutes(10))
-        val agenda = listOf(first, other, common).filter { it.isActiveFor("1") }.map {
+        val agenda = listOf(first, other, common).filter { it.isActiveFor(Settings()) }.map {
             com.riyadmondol2006.taskfern.reminders.AgendaItem(it.subject, it.start, it.end, true)
         }
         val free = com.riyadmondol2006.taskfern.reminders.DayBriefing.build(date, zone, emptyList(), agenda)
         assertEquals(listOf(first.end to common.start), free.displayedFree(20))
     }
 
+    @Test fun wednesdayLanguageChoiceOnlyOverridesTheSelectedGroupsLessonOnThatDate() {
+        val date = LocalDate.of(2026, 12, 2)
+        val zone = ZoneId.of("Europe/Moscow")
+        val rows = KnrtuHtml.week(html(date.toString()), "861-912", date, 1).lessons.filter { it.date == date }
+        val first = rows.first { it.subgroup == "1" }
+        val second = rows.first { it.subgroup == "2" }
+        val common = rows.first { it.subgroup == null }
+        val key = requireNotNull(first.wednesdayLanguageKey())
+        assertEquals(key, second.wednesdayLanguageKey())
+        val settings = Settings(wednesdayLanguageSubgroups = mapOf(key to "2"))
+
+        assertFalse(first.isActiveFor(settings))
+        assertTrue(second.isActiveFor(settings))
+        assertTrue(common.isActiveFor(settings))
+        assertTrue(first.copy(date = date.plusWeeks(1)).isActiveFor(settings))
+        assertTrue(first.copy(groupName = "900-1").isActiveFor(settings))
+        assertTrue(first.copy(subject = "Физика").isActiveFor(settings))
+        assertFalse(second.copy(status = "cancelled").isActiveFor(settings))
+        assertEquals(second, nextActiveLesson(listOf(first, second), settings, zone, date.atStartOfDay(zone).toInstant()))
+    }
+
     @Test fun autoLiveOnlyStartsWithinTheScheduledClass() {
         val date = LocalDate.of(2026, 12, 2)
         val zone = ZoneId.of("Europe/Moscow")
         val classes = KnrtuHtml.week(html(date.toString()), "861-912", date, 1).lessons
-            .filter { it.date == date && it.isActiveFor("1") }
+            .filter { it.date == date && it.isActiveFor(Settings()) }
         val lesson = classes.first()
         val start = date.atTime(lesson.start).atZone(zone).toInstant()
         val end = date.atTime(lesson.end).atZone(zone).toInstant()
@@ -88,7 +110,7 @@ class KnrtuHtmlTest {
         val date = LocalDate.of(2026, 12, 2)
         val zone = ZoneId.of("Europe/Moscow")
         val lesson = KnrtuHtml.week(html(date.toString()), "861-912", date, 1).lessons
-            .first { it.date == date && it.isActiveFor("1") }
+            .first { it.date == date && it.isActiveFor(Settings()) }
         val start = date.atTime(lesson.start).atZone(zone).toInstant()
         val overlap = lesson.copy(id = "overlap", start = lesson.start.plusMinutes(5))
         val now = start.plusSeconds(360)

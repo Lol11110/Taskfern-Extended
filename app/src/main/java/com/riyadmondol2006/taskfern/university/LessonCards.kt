@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import com.riyadmondol2006.taskfern.R
 import com.riyadmondol2006.taskfern.TaskfernApp
 import com.riyadmondol2006.taskfern.live.LiveStartButton
@@ -30,6 +31,7 @@ import com.riyadmondol2006.taskfern.data.prefs.Settings
 import com.riyadmondol2006.taskfern.reminders.AgendaItem
 import com.riyadmondol2006.taskfern.reminders.DayBriefing
 import com.riyadmondol2006.taskfern.ui.common.Formatters
+import com.riyadmondol2006.taskfern.ui.settings.ChoiceDialog
 import com.riyadmondol2006.taskfern.ui.theme.GlassIconButton
 import com.riyadmondol2006.taskfern.ui.theme.GlassSurface
 import com.riyadmondol2006.taskfern.ui.theme.GlassWindowBlur
@@ -71,8 +73,8 @@ internal fun UniversityDay(
         }
     }
     val dayRows = remember(lessons, date) { lessons.filter { it.date == date } }
-    val activeCount = remember(dayRows, settings.universitySubgroup) {
-        dayRows.count { it.isActiveFor(settings.universitySubgroup) }
+    val activeCount = remember(dayRows, settings.universitySubgroup, settings.wednesdayLanguageSubgroups) {
+        dayRows.count { it.isActiveFor(settings) }
     }
     val content: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().padding(if (glass.enabled) 11.dp else 0.dp),
@@ -103,10 +105,11 @@ internal fun UniversityDay(
                 }
             }
             if (glass.enabled && date != today) TextButton(onClick = { select(today) }) { Text(stringResource(R.string.uni_today)) }
-            val current = dayRows.any { it.isActiveFor(settings.universitySubgroup) &&
+            WednesdayLanguageChoices(dayRows, settings)
+            val current = dayRows.any { it.isActiveFor(settings) &&
                 now >= it.date.atTime(it.start).atZone(zone).toInstant() && now < it.date.atTime(it.end).atZone(zone).toInstant() }
             if (date == today && (!glass.enabled || !current)) {
-                val next = nextActiveLesson(upcoming, settings.universitySubgroup, zone, now)
+                val next = nextActiveLesson(upcoming, settings, zone, now)
                 if (next != null) {
                     val remaining = Duration.between(now, next.date.atTime(next.start).atZone(zone).toInstant())
                     val minutes = (remaining.seconds + 59).div(60).coerceAtLeast(1)
@@ -117,8 +120,10 @@ internal fun UniversityDay(
                 }
             }
             AnimatedContent(date, label = "class day") { day ->
-                val rows = remember(lessons, day) { lessons.filter { it.date == day } }
-                val active = remember(rows, settings.universitySubgroup) { rows.filter { it.isActiveFor(settings.universitySubgroup) } }
+                val rows = remember(lessons, day, settings.showOtherSubgroups, settings.universitySubgroup, settings.wednesdayLanguageSubgroups) {
+                    lessons.filter { it.date == day && (settings.showOtherSubgroups || it.belongsTo(settings)) }
+                }
+                val active = remember(rows, settings.universitySubgroup, settings.wednesdayLanguageSubgroups) { rows.filter { it.isActiveFor(settings) } }
                 val briefing = remember(day, zone, tasks, active) {
                     DayBriefing.build(day, zone, tasks.map { it.task }, active.map { AgendaItem(it.subject, it.start, it.end, true) })
                 }
@@ -149,6 +154,59 @@ internal fun UniversityDay(
 }
 
 @Composable
+private fun WednesdayLanguageChoices(rows: List<Lesson>, settings: Settings) {
+    val choices = remember(rows) {
+        rows.filter { it.status == "scheduled" && !it.subgroup.isNullOrBlank() }
+            .mapNotNull { lesson -> lesson.wednesdayLanguageKey()?.let { it to lesson } }
+            .groupBy({ it.first }, { it.second })
+            .filterValues { options -> options.distinctBy { it.subgroup }.size == options.size }
+    }
+    for ((choiceKey, options) in choices) {
+        val override = settings.wednesdayLanguageSubgroups[choiceKey]
+        if (options.size < 2 && override == null) continue
+        key(choiceKey) {
+            WednesdayLanguageChoice(choiceKey, options, override)
+        }
+    }
+}
+
+@Composable
+private fun WednesdayLanguageChoice(choiceKey: String, options: List<Lesson>, override: String?) {
+    val context = LocalContext.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    val selected = options.firstOrNull { it.subgroup == override }
+    TextButton(onClick = { open = true }) {
+        Text(if (selected == null) stringResource(R.string.uni_choose_language)
+            else stringResource(R.string.uni_chosen_language, Formatters.time(context, selected.start)))
+    }
+    if (open) ChoiceDialog(
+        title = options.first().subject,
+        options = listOf(null to stringResource(R.string.uni_language_default)) +
+            options.map { lesson ->
+                val time = "${Formatters.time(context, lesson.start)}–${Formatters.time(context, lesson.end)}"
+                lesson.subgroup to listOfNotNull(
+                    time, lesson.room, lesson.subgroup?.let { stringResource(R.string.uni_subgroup_value, it) },
+                ).joinToString(" · ")
+            },
+        selected = override,
+        onDismiss = { open = false },
+        onSelect = { subgroup ->
+            val app = context.applicationContext as TaskfernApp
+            val c = app.container
+            c.appScope.launch {
+                c.settings.setWednesdayLanguageSubgroup(choiceKey, subgroup)
+                val current = c.settings.current()
+                val notifications = NotificationManagerCompat.from(app)
+                options.filterNot { it.isActiveFor(current) }.forEach { notifications.cancel(it.id, LessonReminder.NOTIFICATION_ID) }
+                LessonReminder.arm(app)
+                c.live.restore()
+                c.widgets.refreshAll()
+            }
+        },
+    )
+}
+
+@Composable
 private fun FreeHint(label: String) {
     Text(label, Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -158,10 +216,10 @@ private fun FreeHint(label: String) {
 @Composable
 private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: Instant) {
     val context = LocalContext.current
-    val belongs = lesson.belongsTo(settings.universitySubgroup)
+    val belongs = lesson.belongsTo(settings)
     val start = remember(lesson.date, lesson.start, zone) { lesson.date.atTime(lesson.start).atZone(zone).toInstant() }
     val end = remember(lesson.date, lesson.end, zone) { lesson.date.atTime(lesson.end).atZone(zone).toInstant() }
-    val running = lesson.isActiveFor(settings.universitySubgroup) && now >= start && now < end
+    val running = lesson.isActiveFor(settings) && now >= start && now < end
     val past = now >= end
     val muted = (!belongs && settings.dimOtherSubgroups) || past || lesson.status != "scheduled"
     val colors = MaterialTheme.colorScheme
