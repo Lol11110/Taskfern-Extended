@@ -28,6 +28,16 @@ data class TaskWithDetails(
     @Relation(parentColumn = "id", entityColumn = "task_id") val reminders: List<ReminderEntity>,
 )
 
+data class TaskReminderSchedule(
+    @Embedded val task: TaskEntity,
+    @Relation(
+        parentColumn = "id",
+        entity = ReminderEntity::class,
+        entityColumn = "task_id",
+        projection = ["offset_minutes"],
+    ) val offsets: List<Int>,
+)
+
 data class TaskListWithCount(
     @Embedded val list: TaskListEntity,
     @ColumnInfo(name = "open_count") val openCount: Int,
@@ -195,12 +205,13 @@ interface TaskDao {
     @Query("UPDATE tasks SET next_reminder_at = :at WHERE id = :id")
     suspend fun setNextReminderAt(id: Long, at: Long?)
 
-    /** Tasks that may need an alarm: open, dated, with reminders or a pending snooze. */
+    /** Open tasks with configured reminders or a pending snooze, loaded with their reminder offsets. */
+    @Transaction
     @Query(
         """SELECT * FROM tasks t WHERE $OPEN AND $NOT_PAUSED AND (t.snooze_until IS NOT NULL OR
         ((t.due_date IS NOT NULL OR t.planned_date IS NOT NULL) AND EXISTS (SELECT 1 FROM reminders r WHERE r.task_id = t.id)))""",
     )
-    suspend fun tasksNeedingAlarms(): List<TaskEntity>
+    suspend fun tasksNeedingAlarms(): List<TaskReminderSchedule>
 
     @Query("SELECT id FROM tasks WHERE next_reminder_at IS NOT NULL")
     suspend fun idsWithScheduledAlarm(): List<Long>

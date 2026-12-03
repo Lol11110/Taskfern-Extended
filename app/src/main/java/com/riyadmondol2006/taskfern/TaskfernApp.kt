@@ -28,7 +28,7 @@ class TaskfernApp : Application() {
             container.reminders.rescheduleAll(catchUp = false)
             com.riyadmondol2006.taskfern.university.LessonReminder.arm(this@TaskfernApp)
             container.live.restore()
-            container.scheduleDailyWork(keepAgenda = true)
+            container.scheduleDailyWork(keepExisting = true)
             // Widgets redraw with the current day and theme; also starts the updater that follows theme changes.
             container.widgets.refreshAll()
         }

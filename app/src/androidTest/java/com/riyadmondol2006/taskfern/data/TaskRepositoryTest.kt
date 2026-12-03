@@ -160,6 +160,21 @@ class TaskRepositoryTest {
         assertEquals(listOf(30), d.reminders.map { it.offsetMinutes })
     }
 
+    @Test fun alarmRebuildLoadsOffsetsTogetherWithEligibleTasks() = runBlocking {
+        val scheduled = repo.create(TaskDraft(title = "Scheduled", dueDate = today, reminderOffsets = listOf(5, 30)))
+        val withoutAlarm = repo.create(TaskDraft(title = "No alarm", dueDate = today))
+        val snoozed = repo.create(TaskDraft(title = "Snoozed"))
+        repo.snooze(snoozed, clock.millis() + 60_000)
+        val completed = repo.create(TaskDraft(title = "Completed", dueDate = today, reminderOffsets = listOf(10)))
+        repo.complete(completed)
+
+        val alarms = repo.tasksNeedingAlarms().associateBy { it.task.id }
+        assertEquals(setOf(scheduled, snoozed), alarms.keys)
+        assertEquals(setOf(5, 30), alarms.getValue(scheduled).offsets.toSet())
+        assertTrue(alarms.getValue(snoozed).offsets.isEmpty())
+        assertNull(alarms[withoutAlarm])
+    }
+
     @Test fun thousandsOfTasksStayFast() = runBlocking {
         repeat(3000) { i -> repo.create(TaskDraft(title = "Task $i", dueDate = today.plusDays((i % 90 - 30).toLong()), priority = i % 4)) }
         val start = System.nanoTime()

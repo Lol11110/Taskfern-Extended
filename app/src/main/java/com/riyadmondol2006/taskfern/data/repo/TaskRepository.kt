@@ -9,6 +9,7 @@ import com.riyadmondol2006.taskfern.data.db.ReminderEntity
 import com.riyadmondol2006.taskfern.data.db.SubtaskEntity
 import com.riyadmondol2006.taskfern.data.db.TaskEntity
 import com.riyadmondol2006.taskfern.data.db.TaskListEntity
+import com.riyadmondol2006.taskfern.data.db.TaskReminderSchedule
 import com.riyadmondol2006.taskfern.data.db.TaskRow
 import com.riyadmondol2006.taskfern.data.db.TaskWithDetails
 import com.riyadmondol2006.taskfern.data.db.TaskfernDatabase
@@ -568,7 +569,7 @@ class TaskRepository(
 
     // ---- Used by the reminder scheduler -------------------------------------------------------------------------------
 
-    suspend fun tasksNeedingAlarms() = dao.tasksNeedingAlarms()
+    suspend fun tasksNeedingAlarms(): List<TaskReminderSchedule> = dao.tasksNeedingAlarms()
     suspend fun idsWithScheduledAlarm() = dao.idsWithScheduledAlarm()
     suspend fun reminderOffsets(taskId: Long): List<Int> = dao.reminders(taskId).map { it.offsetMinutes }
     suspend fun setNextReminderAt(id: Long, at: Long?) = dao.setNextReminderAt(id, at)

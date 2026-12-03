@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.net.toUri
+import com.riyadmondol2006.taskfern.data.db.RoutineEntity
+import com.riyadmondol2006.taskfern.data.db.TaskEntity
 import com.riyadmondol2006.taskfern.data.prefs.SettingsRepository
 import com.riyadmondol2006.taskfern.data.repo.RoutineRepository
 import com.riyadmondol2006.taskfern.data.repo.TaskRepository
@@ -14,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 
 /**
@@ -43,7 +46,7 @@ class ReminderScheduler(
     /** Re-arms the given tasks (after an edit, completion, deletion, snooze…). */
     suspend fun rescheduleTasks(ids: Collection<Long>) = mutex.withLock {
         val defaultTime = settings.current().defaultReminderTime
-        ids.distinct().forEach { id -> armTask(id, defaultTime) }
+        ids.distinct().forEach { id -> armTask(id, defaultTime, tasks.get(id)) }
     }
 
     /**
@@ -54,28 +57,27 @@ class ReminderScheduler(
         val defaultTime = settings.current().defaultReminderTime
         val now = clock.instant()
         val candidates = tasks.tasksNeedingAlarms()
-        val candidateIds = candidates.map { it.id }.toSet()
+        val candidateIds = candidates.mapTo(HashSet()) { it.task.id }
         // Cancel alarms of tasks that no longer need one.
         tasks.idsWithScheduledAlarm().filterNot { it in candidateIds }.forEach { id ->
             cancel(taskIntent(id))
             tasks.setNextReminderAt(id, null)
         }
-        candidates.forEach { task ->
+        candidates.forEach { (task, offsets) ->
             val pending = task.nextReminderAt
             if (catchUp && pending != null && pending <= now.toEpochMilli() && now.toEpochMilli() - pending < MISSED_WINDOW_MS) {
                 Notifications.showTaskReminder(context, task)
             }
-            armTask(task.id, defaultTime)
+            armTask(task.id, defaultTime, task, offsets)
         }
-        routines.getRoutines().forEach { armRoutine(it.id) }
+        routines.getRoutines().forEach { armRoutine(it.id, it) }
     }
 
     suspend fun rescheduleRoutines(ids: Collection<Long>) = mutex.withLock {
-        ids.distinct().forEach { armRoutine(it) }
+        ids.distinct().forEach { id -> armRoutine(id, routines.getRoutine(id)) }
     }
 
-    private suspend fun armTask(id: Long, defaultTime: java.time.LocalTime) {
-        val task = tasks.get(id)
+    private suspend fun armTask(id: Long, defaultTime: LocalTime, task: TaskEntity?, offsets: List<Int>? = null) {
         val intent = taskIntent(id)
         val paused = task?.recurrence?.paused == true
         if (task == null || task.isCompleted || task.deletedAt != null || task.archived || paused) {
@@ -87,7 +89,7 @@ class ReminderScheduler(
         val next = ReminderCalculator.nextReminder(
             date = if (task.startTime != null) task.plannedDate else task.dueDate ?: task.plannedDate,
             time = task.startTime ?: task.dueTime,
-            offsetsMinutes = tasks.reminderOffsets(id),
+            offsetsMinutes = offsets ?: tasks.reminderOffsets(id),
             snoozeUntil = task.snoozeUntil?.let(Instant::ofEpochMilli),
             defaultTime = defaultTime,
             now = clock.instant(),
@@ -102,8 +104,7 @@ class ReminderScheduler(
         }
     }
 
-    private suspend fun armRoutine(id: Long) {
-        val routine = routines.getRoutine(id)
+    private suspend fun armRoutine(id: Long, routine: RoutineEntity?) {
         val intent = routineIntent(id)
         val minutes = routine?.timeMinutes
         if (routine == null || routine.paused || minutes == null) {
@@ -112,13 +113,9 @@ class ReminderScheduler(
             return
         }
         val next = ReminderCalculator.nextRoutineReminder(routine.weekdays, minutes, clock.instant(), ZoneId.systemDefault())
-        if (next == null) {
-            cancel(intent)
-            routines.setNextReminderAt(id, null)
-        } else {
-            set(next.toEpochMilli(), intent)
-            routines.setNextReminderAt(id, next.toEpochMilli())
-        }
+        val at = next?.toEpochMilli()
+        if (at == null) cancel(intent) else set(at, intent)
+        if (routine.nextReminderAt != at) routines.setNextReminderAt(id, at)
     }
 
     fun scheduleFocusEnd(atMillis: Long) = set(atMillis, focusIntent())

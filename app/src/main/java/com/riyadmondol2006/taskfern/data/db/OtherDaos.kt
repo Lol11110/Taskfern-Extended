@@ -183,6 +183,12 @@ interface RoutineDao {
     @Query("SELECT routine_id, date, COUNT(*) AS done FROM routine_checks WHERE date BETWEEN :from AND :to GROUP BY routine_id, date")
     fun observeProgressBetween(from: LocalDate, to: LocalDate): Flow<List<RoutineDayProgress>>
 
+    @Query("""
+        SELECT routine_id, date, COUNT(*) AS done FROM routine_checks
+        WHERE routine_id = :routineId AND date BETWEEN :from AND :to GROUP BY date
+    """)
+    suspend fun progressForRoutine(routineId: Long, from: LocalDate, to: LocalDate): List<RoutineDayProgress>
+
     @Insert
     suspend fun insertRoutine(routine: RoutineEntity): Long
 

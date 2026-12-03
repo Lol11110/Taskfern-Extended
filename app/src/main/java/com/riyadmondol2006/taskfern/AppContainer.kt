@@ -1,6 +1,7 @@
 package com.riyadmondol2006.taskfern
 
 import android.content.Context
+import androidx.work.ExistingWorkPolicy
 import com.riyadmondol2006.taskfern.data.db.TaskfernDatabase
 import com.riyadmondol2006.taskfern.data.prefs.SettingsRepository
 import com.riyadmondol2006.taskfern.data.repo.DataEvents
@@ -90,10 +91,10 @@ class AppContainer(context: Context) {
     }
 
     /** (Re)enqueues the once-a-day jobs with the current settings. Cheap and idempotent. */
-    suspend fun scheduleDailyWork(keepAgenda: Boolean = false) {
+    suspend fun scheduleDailyWork(keepExisting: Boolean = false) {
         val s = settings.current()
-        DailyWork.scheduleRollover(appContext)
-        DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes,
-            if (keepAgenda) androidx.work.ExistingWorkPolicy.KEEP else androidx.work.ExistingWorkPolicy.REPLACE)
+        val policy = if (keepExisting) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
+        DailyWork.scheduleRollover(appContext, policy)
+        DailyWork.scheduleAgenda(appContext, s.dailyAgendaEnabled, s.dailyAgendaMinutes, policy)
     }
 }

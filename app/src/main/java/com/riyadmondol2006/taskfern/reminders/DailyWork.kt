@@ -27,14 +27,14 @@ object DailyWork {
     private const val ROLLOVER = "day_rollover"
     private const val AGENDA = "daily_agenda"
 
-    fun scheduleRollover(context: Context) {
+    fun scheduleRollover(context: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val now = LocalDateTime.now()
         // One minute after the user's day start (midnight by default).
         val next = LogicalDay.nextStart(now).plusMinutes(1)
         val request = OneTimeWorkRequestBuilder<DayRolloverWorker>()
             .setInitialDelay(Duration.between(now, next).toMillis().coerceAtLeast(0), TimeUnit.MILLISECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(ROLLOVER, ExistingWorkPolicy.REPLACE, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(ROLLOVER, policy, request)
     }
 
     fun scheduleAgenda(context: Context, enabled: Boolean, minuteOfDay: Int, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {

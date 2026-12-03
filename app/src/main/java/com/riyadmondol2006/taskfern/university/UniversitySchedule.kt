@@ -26,8 +26,10 @@ import java.util.concurrent.TimeUnit
 
 enum class LessonSelection { ACTIVE, VISIBLE, ALL }
 
-internal fun Lesson.belongsTo(subgroup: String): Boolean =
-    subgroup == "0" || this.subgroup.isNullOrBlank() || this.subgroup == subgroup
+internal fun Lesson.belongsTo(subgroup: String): Boolean = this.subgroup.matchesSubgroup(subgroup)
+
+private fun String?.matchesSubgroup(subgroup: String): Boolean =
+    subgroup == "0" || isNullOrBlank() || this == subgroup
 
 internal fun Lesson.isActiveFor(subgroup: String): Boolean = status == "scheduled" && belongsTo(subgroup)
 
@@ -50,6 +52,12 @@ class UniversitySchedule(private val db: TaskfernDatabase, private val settings:
                     }
                 }
             }
+
+    internal suspend fun scheduledStarts(s: Settings, from: LocalDate, to: LocalDate, zone: ZoneId): List<Instant> =
+        dao.scheduledStarts(s.universityGroup, from, to).mapNotNull { lesson ->
+            if (lesson.subgroup.matchesSubgroup(s.universitySubgroup)) lesson.date.atTime(lesson.start).atZone(zone).toInstant()
+            else null
+        }
 
     suspend fun configuration(): Settings = settings.current()
 
@@ -180,8 +188,8 @@ class LessonReminder : BroadcastReceiver() {
             val day = now.atZone(zone).toLocalDate()
             val reminderEnabled = scheduleReminder && s.universityReminder >= 0
             val liveEnabled = scheduleLive && s.autoLiveEnabled() && c.live.canAutoStartLessons()
-            val starts = if (reminderEnabled || liveEnabled) c.university.period(day, day.plusYears(1)).first()
-                .map { it.startInstant(zone) } else emptyList()
+            val starts = if (reminderEnabled || liveEnabled) c.university.scheduledStarts(s, day, day.plusYears(1), zone)
+                else emptyList()
 
             if (scheduleReminder) {
                 val at = if (reminderEnabled) starts.asSequence().map { it.minusSeconds(s.universityReminder * 60L) }

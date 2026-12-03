@@ -2,6 +2,7 @@ package com.riyadmondol2006.taskfern.university
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.riyadmondol2006.taskfern.data.db.TaskfernDatabase
+import com.riyadmondol2006.taskfern.data.prefs.Settings
 import com.riyadmondol2006.taskfern.data.prefs.SettingsRepository
 import java.io.IOException
 import java.time.*
@@ -40,6 +41,30 @@ class UniversityScheduleTest {
             snapshot = emptyList()
             assertTrue(runCatching { service.refresh() }.isFailure)
             assertEquals("scheduled", db.universityDao().get("a")!!.status)
+        } finally { db.close() }
+    }
+
+    @Test fun alarmStartsRespectGroupSubgroupAndLessonStatus() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = TaskfernDatabase.build(context, inMemory = true)
+        val date = LocalDate.of(2026, 12, 3)
+        val zone = ZoneId.of("Europe/Moscow")
+        val settings = Settings(universityGroup = "fixture", universitySubgroup = "1")
+        val lesson = Lesson("main", "knrtu", "fixture", "Subject", null, null, null, null,
+            date, LocalTime.of(9, 0), LocalTime.of(10, 30), "1", null, "scheduled", 0)
+
+        try {
+            db.universityDao().upsert(listOf(
+                lesson,
+                lesson.copy(id = "duplicate"),
+                lesson.copy(id = "other", subgroup = "2", start = LocalTime.of(8, 0)),
+                lesson.copy(id = "common", subgroup = null, start = LocalTime.of(11, 0), end = LocalTime.of(12, 30)),
+                lesson.copy(id = "cancelled", status = "cancelled", start = LocalTime.of(7, 0)),
+                lesson.copy(id = "another-group", groupName = "another", start = LocalTime.of(6, 0)),
+            ))
+            val service = UniversitySchedule(db, SettingsRepository(context))
+            val expected = listOf(9, 11).map { date.atTime(it, 0).atZone(zone).toInstant() }
+            assertEquals(expected, service.scheduledStarts(settings, date, date, zone).sorted())
         } finally { db.close() }
     }
 

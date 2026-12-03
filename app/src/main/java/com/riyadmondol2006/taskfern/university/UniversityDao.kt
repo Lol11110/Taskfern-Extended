@@ -3,6 +3,9 @@ package com.riyadmondol2006.taskfern.university
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.time.LocalTime
+
+data class LessonStart(val date: LocalDate, val start: LocalTime, val subgroup: String?)
 
 @Dao
 interface UniversityDao {
@@ -12,6 +15,12 @@ interface UniversityDao {
 
     @Query("SELECT * FROM university_events WHERE groupName=:groupName AND date BETWEEN :from AND :to ORDER BY date, start, subject")
     fun period(groupName: String, from: LocalDate, to: LocalDate): Flow<List<Lesson>>
+
+    @Query("""
+        SELECT DISTINCT date, start, subgroup FROM university_events
+        WHERE groupName = :groupName AND status = 'scheduled' AND date BETWEEN :from AND :to
+    """)
+    suspend fun scheduledStarts(groupName: String, from: LocalDate, to: LocalDate): List<LessonStart>
 
     @Query("SELECT DISTINCT subject FROM university_events WHERE groupName=:groupName ORDER BY subject")
     fun subjects(groupName: String): Flow<List<String>>
