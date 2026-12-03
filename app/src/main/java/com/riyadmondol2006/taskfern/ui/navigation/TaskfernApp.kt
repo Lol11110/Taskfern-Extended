@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
@@ -23,12 +25,13 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,19 +40,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.riyadmondol2006.taskfern.R
@@ -72,6 +73,8 @@ import com.riyadmondol2006.taskfern.ui.shopping.ShoppingListScreen
 import com.riyadmondol2006.taskfern.ui.tasks.SearchScreen
 import com.riyadmondol2006.taskfern.ui.tasks.TaskListScreen
 import com.riyadmondol2006.taskfern.ui.tasks.TasksHomeScreen
+import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
+import com.riyadmondol2006.taskfern.ui.theme.TaskfernSnackbarHost
 import com.riyadmondol2006.taskfern.ui.today.TodayScreen
 import com.riyadmondol2006.taskfern.ui.update.UpdatePrompts
 import kotlin.reflect.KClass
@@ -159,37 +162,56 @@ fun TaskfernAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
         }
     }
 
-    val backStack by nav.currentBackStackEntryAsState()
-    val destination = backStack?.destination
-    val isTopLevel = topLevels.any { t -> destination?.hierarchy?.any { it.hasRoute(t.routeClass) } == true }
+    var destination by remember(nav) { mutableStateOf(nav.currentDestination) }
+    DisposableEffect(nav) {
+        val listener = NavController.OnDestinationChangedListener { _, current, _ -> destination = current }
+        nav.addOnDestinationChangedListener(listener)
+        onDispose { nav.removeOnDestinationChangedListener(listener) }
+    }
+    val selectedTab = topLevels.indexOfFirst { item ->
+        destination?.hierarchy?.any { it.hasRoute(item.routeClass) } == true
+    }
+    val isTopLevel = selectedTab >= 0
 
     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
         val layoutWidth = LocalConfiguration.current.screenWidthDp
-        val content: @Composable () -> Unit = {
-            Scaffold(
-                snackbarHost = { SnackbarHost(snackbar) },
-                contentWindowInsets = WindowInsets(0),
-                containerColor = MaterialTheme.colorScheme.surface,
-            ) { padding ->
-                // On wide screens content is centred at a comfortable reading width instead of stretching edge to edge.
-                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                        TaskfernNavHost(nav, navigator)
-                    }
+        val navContent: @Composable () -> Unit = {
+            // On wide screens, cap the reading width while retaining the whole viewport.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                    TaskfernNavHost(nav, navigator)
                 }
             }
         }
-        if (com.riyadmondol2006.taskfern.ui.theme.LocalGlass.current.enabled && layoutWidth < 600) {
-            val current = topLevels.indexOfFirst { item -> destination?.hierarchy?.any { it.hasRoute(item.routeClass) } == true }
+        if (LocalGlass.current.enabled && layoutWidth < 600) {
             val tabs = if (!isTopLevel) emptyList() else topLevels.map { item ->
                 GlassTab(stringResource(item.label), item.icon) { navigator.switchTab(item.route) }
             }
-            GlassNavigationLayout(tabs, current, contentUnderDock = isTopLevel, content = content)
+            GlassNavigationLayout(
+                tabs,
+                selectedTab,
+                contentUnderDock = isTopLevel,
+                snackbarHost = {
+                    TaskfernSnackbarHost(snackbar, if (isTopLevel) Modifier else Modifier.navigationBarsPadding())
+                },
+                content = navContent,
+            )
         } else {
+            val content: @Composable () -> Unit = {
+                Scaffold(
+                    snackbarHost = { TaskfernSnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
+                    contentWindowInsets = WindowInsets(0),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ) { padding ->
+                    Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                        navContent()
+                    }
+                }
+            }
             NavigationSuiteScaffold(
                 navigationSuiteItems = {
-                    topLevels.forEach { item ->
-                        val selected = destination?.hierarchy?.any { it.hasRoute(item.routeClass) } == true
+                    topLevels.forEachIndexed { index, item ->
+                        val selected = index == selectedTab
                         item(
                             selected = selected,
                             onClick = { navigator.switchTab(item.route) },

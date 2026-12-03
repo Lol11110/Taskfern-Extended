@@ -45,7 +45,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
@@ -98,6 +97,7 @@ import com.riyadmondol2006.taskfern.ui.common.showUndo
 import com.riyadmondol2006.taskfern.ui.common.taskfernViewModel
 import com.riyadmondol2006.taskfern.ui.navigation.AppNavigator
 import com.riyadmondol2006.taskfern.ui.theme.GlassScrollScaffold
+import com.riyadmondol2006.taskfern.ui.theme.TaskfernSnackbarHost
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollSource
 import com.riyadmondol2006.taskfern.ui.theme.glassScrollToolbarColors
 import kotlinx.coroutines.launch
@@ -228,7 +228,7 @@ fun ShoppingListScreen(nav: AppNavigator, listId: Long) {
 
     GlassScrollScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { TaskfernSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 colors = glassScrollToolbarColors(),

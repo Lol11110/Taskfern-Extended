@@ -18,13 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
 import com.riyadmondol2006.taskfern.ui.theme.LocalGlassDockPadding
@@ -32,6 +30,7 @@ import com.riyadmondol2006.taskfern.ui.theme.LocalGlassScrollBackdrop
 import com.riyadmondol2006.taskfern.ui.theme.glassEdgeBlur
 import com.riyadmondol2006.taskfern.ui.theme.glassPlate
 import com.riyadmondol2006.taskfern.ui.theme.rememberGlassScrollBackdrop
+import kotlin.math.roundToInt
 
 internal data class GlassTab(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
@@ -40,6 +39,7 @@ internal fun GlassNavigationLayout(
     tabs: List<GlassTab>,
     selected: Int,
     contentUnderDock: Boolean,
+    snackbarHost: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     val glass = LocalGlass.current
@@ -47,6 +47,11 @@ internal fun GlassNavigationLayout(
     androidx.compose.material3.Scaffold(
         contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.surface,
+        snackbarHost = {
+            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                snackbarHost()
+            }
+        },
         bottomBar = {
             if (tabs.isNotEmpty()) Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 10.dp, end = 10.dp, top = 5.dp)) {
@@ -59,7 +64,6 @@ internal fun GlassNavigationLayout(
                     .padding(4.dp)) {
                     val cell = maxWidth / tabs.size
                     val stride = with(LocalDensity.current) { cell.toPx() }
-                    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
                     val position by animateFloatAsState(
                         selected.coerceAtLeast(0).toFloat(),
                         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
@@ -67,7 +71,7 @@ internal fun GlassNavigationLayout(
                     )
                     val capsule = RoundedCornerShape(18.dp)
                     Box(Modifier.width(cell).height(32.dp)
-                        .graphicsLayer { translationX = position * stride * direction }
+                        .offset { IntOffset((position * stride).roundToInt(), 0) }
                         .padding(horizontal = 4.dp)
                         .background(glass.text.copy(alpha = 0.13f), capsule)
                         .border(glass.borderWidth, glass.border, capsule))

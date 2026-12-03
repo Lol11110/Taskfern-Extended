@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -71,6 +74,27 @@ internal fun Modifier.glassPlate(glass: GlassTokens, fill: Color, radius: androi
 internal fun GlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val glass = LocalGlass.current
     Box(modifier.glassPlate(glass, glass.panel.copy(alpha = glass.plateAlpha), glass.panelRadius), content = { content() })
+}
+
+@Composable
+internal fun TaskfernSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    val glass = LocalGlass.current
+    SnackbarHost(state, modifier) { data ->
+        if (glass.enabled) {
+            val shape = RoundedCornerShape(glass.cardRadius)
+            Snackbar(
+                snackbarData = data,
+                modifier = Modifier.border(glass.borderWidth, glass.border, shape),
+                shape = shape,
+                containerColor = glass.raised,
+                contentColor = glass.text,
+                actionColor = MaterialTheme.colorScheme.primary,
+                dismissActionContentColor = glass.secondary,
+            )
+        } else {
+            Snackbar(data)
+        }
+    }
 }
 
 @Composable

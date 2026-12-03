@@ -73,6 +73,7 @@ class GlassScrollTest {
         compose.onNodeWithTag("stripes").performScrollToIndex(12)
         val scrolled = viewport.captureToImage().toPixelMap()
         fun px(dp: Int) = with(compose.density) { dp.dp.roundToPx() }
+        val atScreenEdge = (px(20)..px(108)).map { x -> scrolled[x, px(2)].green }
         val behindHeader = (px(20)..px(108)).map { x -> scrolled[x, px(48)].green }
         val pastFalloff = (px(20)..px(108)).map { x -> scrolled[x, px(136)].green }
         val control = scrolled[scrolled.width / 2, px(48)]
@@ -80,6 +81,7 @@ class GlassScrollTest {
         assertTrue(initial[px(24), px(48)].green < 0.03f)
         assertTrue("The background should remain visible behind the toolbar", behindHeader.average() > 0.08)
         assertTrue("Backdrop should soften stripes", behindHeader.max() - behindHeader.min() < 0.28f)
+        assertTrue("Sharp stripes must not leak through at the screen edge", atScreenEdge.max() - atScreenEdge.min() < 0.20f)
         assertTrue("The original list should be sharp below the falloff", pastFalloff.max() - pastFalloff.min() > 0.85f)
         assertTrue("Foreground should keep its original color", control.red > 0.95f && control.blue > 0.95f && control.green < 0.05f)
     }

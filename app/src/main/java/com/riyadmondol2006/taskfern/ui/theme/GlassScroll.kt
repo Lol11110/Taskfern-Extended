@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
@@ -126,9 +127,10 @@ internal fun Modifier.glassEdgeBlur(
     fadeTowardBottom: Boolean,
 ): Modifier {
     val glass = LocalGlass.current
+    val background = MaterialTheme.colorScheme.surface.toArgb()
     val radius = glass.blurRadius * if (fadeTowardBottom) 2.45f else 1.65f
     val refraction = if (!fadeTowardBottom && glass.refracts) (glass.preferences.effect * 0.06f).dp else 0.dp
-    val modifier = remember(backdrop, shape, radius, refraction, fadeTowardBottom) {
+    val modifier = remember(backdrop, shape, radius, refraction, fadeTowardBottom, background) {
         Modifier.drawPlainBackdrop(
             backdrop = backdrop,
             shape = { shape },
@@ -141,7 +143,7 @@ internal fun Modifier.glassEdgeBlur(
                     if (refraction > 0.dp) lens(12.dp.toPx(), refraction.toPx())
                     if (Build.VERSION.SDK_INT >= 31) {
                         val fadeLength = (if (fadeTowardBottom) 42.dp else 30.dp).toPx()
-                        maskBlurEdge(fadeLength, fadeTowardBottom)
+                        maskBlurEdge(fadeLength, fadeTowardBottom, background)
                     }
                 }
             },
@@ -151,8 +153,14 @@ internal fun Modifier.glassEdgeBlur(
 }
 
 @RequiresApi(31)
-private fun BackdropEffectScope.maskBlurEdge(fadeLength: Float, fadeTowardBottom: Boolean) {
+private fun BackdropEffectScope.maskBlurEdge(fadeLength: Float, fadeTowardBottom: Boolean, background: Int) {
     val blurEffect = renderEffect ?: return
+    // At the viewport boundary the kernel samples outside the source layer. Fill its
+    // transparent output before masking so it cannot reveal sharp pixels at the screen edge.
+    val base = RenderEffect.createShaderEffect(
+        LinearGradient(0f, 0f, 0f, 1f, background, background, Shader.TileMode.CLAMP),
+    )
+    val opaqueBlur = RenderEffect.createBlendModeEffect(base, blurEffect, BlendMode.SRC_OVER)
     // Kyant records a padded layer; the mask coordinates need the same offset.
     val inset = padding.toInt().toFloat()
     val edge = if (fadeTowardBottom) inset + size.height else inset
@@ -162,8 +170,8 @@ private fun BackdropEffectScope.maskBlurEdge(fadeLength: Float, fadeTowardBottom
     val colors = intArrayOf(0xFF000000.toInt(), 0xD7000000.toInt(), 0x80000000.toInt(), 0x28000000, 0)
     val mask = RenderEffect.createShaderEffect(LinearGradient(0f, opaque, 0f, edge, colors, stops, Shader.TileMode.CLAMP))
     val shaded = if (fadeTowardBottom) {
-        RenderEffect.createColorFilterEffect(BlendModeColorFilter(0x42000000, BlendMode.SRC_ATOP), blurEffect)
-    } else blurEffect
+        RenderEffect.createColorFilterEffect(BlendModeColorFilter(0x42000000, BlendMode.SRC_ATOP), opaqueBlur)
+    } else opaqueBlur
     renderEffect = RenderEffect.createBlendModeEffect(shaded, mask, BlendMode.DST_IN)
 }
 
