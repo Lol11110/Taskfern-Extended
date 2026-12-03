@@ -40,6 +40,7 @@ data class Settings(
     val liveEnabled: Boolean = true,
     val liveTasks: Boolean = true,
     val liveLessons: Boolean = true,
+    val liveAutoLessons: Boolean = false,
     val universityGroup: String = "861-912",
     val universityFaculty: Int = 320,
     val universitySubgroup: String = "1",
@@ -103,6 +104,7 @@ class SettingsRepository(private val context: Context) {
         val liveEnabled = booleanPreferencesKey("live_enabled")
         val liveTasks = booleanPreferencesKey("live_tasks")
         val liveLessons = booleanPreferencesKey("live_lessons")
+        val liveAutoLessons = booleanPreferencesKey("live_auto_lessons")
         val universityGroup = stringPreferencesKey("universityGroup")
         val universityFaculty = intPreferencesKey("universityFaculty")
         val mainSubgroup = stringPreferencesKey("universityMainSubgroup")
@@ -150,6 +152,7 @@ class SettingsRepository(private val context: Context) {
             liveEnabled = p[Keys.liveEnabled] ?: d.liveEnabled,
             liveTasks = p[Keys.liveTasks] ?: d.liveTasks,
             liveLessons = p[Keys.liveLessons] ?: d.liveLessons,
+            liveAutoLessons = p[Keys.liveAutoLessons] ?: d.liveAutoLessons,
             universityGroup = p[Keys.universityGroup] ?: d.universityGroup,
             universityFaculty = p[Keys.universityFaculty] ?: d.universityFaculty,
             universitySubgroup = p[Keys.mainSubgroup] ?: p[Keys.universitySubgroup]?.takeUnless { it == "0" } ?: d.universitySubgroup,
@@ -185,6 +188,10 @@ class SettingsRepository(private val context: Context) {
         it[Keys.liveEnabled] = enabled
         it[Keys.liveTasks] = tasks
         it[Keys.liveLessons] = lessons
+    }
+
+    suspend fun setLiveAutoLessons(enabled: Boolean) = context.dataStore.edit {
+        it[Keys.liveAutoLessons] = enabled
     }
 
     suspend fun setUniversity(group: String, faculty: Int, subgroup: String, zone: String, auto: Boolean, hours: Int, reminder: Int, color: Int,

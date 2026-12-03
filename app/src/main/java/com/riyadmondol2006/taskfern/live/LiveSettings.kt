@@ -23,6 +23,7 @@ import com.riyadmondol2006.taskfern.TaskfernApp
 import com.riyadmondol2006.taskfern.data.prefs.Settings
 import com.riyadmondol2006.taskfern.reminders.Notifications
 import com.riyadmondol2006.taskfern.ui.settings.SettingsSwitch
+import com.riyadmondol2006.taskfern.university.LessonReminder
 import kotlinx.coroutines.launch
 
 @Composable
@@ -61,6 +62,7 @@ fun LiveSettings(s: Settings) {
         c.appScope.launch {
             c.settings.setLive(enabled, tasks, lessons)
             c.live.restore()
+            LessonReminder.arm(context)
         }
     }
     val startTest = notificationAction { c.appScope.launch { c.live.test(true) } }
@@ -73,6 +75,28 @@ fun LiveSettings(s: Settings) {
         SettingsSwitch(stringResource(R.string.live_enable), s.liveEnabled, { save(it, s.liveTasks, s.liveLessons) })
         SettingsSwitch(stringResource(R.string.live_task), s.liveTasks, { save(s.liveEnabled, it, s.liveLessons) })
         SettingsSwitch(stringResource(R.string.live_lesson), s.liveLessons, { save(s.liveEnabled, s.liveTasks, it) })
+        if (Build.VERSION.SDK_INT >= 36) {
+            val enableAuto = notificationAction {
+                c.appScope.launch {
+                    c.settings.setLiveAutoLessons(true)
+                    LessonReminder.startLiveForCurrentClass(context)
+                    LessonReminder.arm(context)
+                }
+            }
+            SettingsSwitch(
+                title = stringResource(R.string.live_lesson_auto),
+                checked = s.liveAutoLessons,
+                enabled = s.liveEnabled && s.liveLessons,
+                summary = stringResource(R.string.live_lesson_auto_summary),
+                onCheckedChange = { enabled ->
+                    if (enabled) enableAuto()
+                    else c.appScope.launch {
+                        c.settings.setLiveAutoLessons(false)
+                        LessonReminder.arm(context)
+                    }
+                },
+            )
+        }
         Text("${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
         @Composable
         fun status(value: Boolean?): String = stringResource(when (value) {

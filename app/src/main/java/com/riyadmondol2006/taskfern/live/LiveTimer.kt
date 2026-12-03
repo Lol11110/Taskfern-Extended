@@ -16,8 +16,9 @@ import com.riyadmondol2006.taskfern.AppContainer
 import com.riyadmondol2006.taskfern.R
 import com.riyadmondol2006.taskfern.TaskfernApp
 import com.riyadmondol2006.taskfern.reminders.Notifications
-import com.riyadmondol2006.taskfern.university.isActiveFor
 import com.riyadmondol2006.taskfern.reminders.runAsync
+import com.riyadmondol2006.taskfern.university.LessonReminder
+import com.riyadmondol2006.taskfern.university.isActiveFor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,12 +70,17 @@ class LiveTimer(private val context: Context, private val c: AppContainer) {
         start(s)
     }
 
-    suspend fun startLesson(id: String) = mutex.withLock {
+    suspend fun startLesson(id: String, automatic: Boolean = false) = mutex.withLock {
+        val now = System.currentTimeMillis()
+        if (automatic) {
+            if (!c.settings.current().liveAutoLessons || !canAutoStartLessons()) return@withLock
+            if (load()?.let { it.kind != "test" && it.end > now } == true) return@withLock
+        }
         val lesson = c.database.universityDao().get(id) ?: return@withLock
         val zone = c.university.zone()
         val start = lesson.date.atTime(lesson.start).atZone(zone).toInstant().toEpochMilli()
         val end = lesson.date.atTime(lesson.end).atZone(zone).toInstant().toEpochMilli()
-        if (System.currentTimeMillis() in start until end) start(session("lesson", id, start, end))
+        if (now in start until end) start(session("lesson", id, start, end))
     }
 
     suspend fun test(promoted: Boolean) = mutex.withLock {
@@ -245,6 +251,7 @@ class LiveTimer(private val context: Context, private val c: AppContainer) {
         }
         try {
             manager.notify(ID, builder.build())
+            if (s.kind == "lesson") manager.cancel(s.id, LessonReminder.NOTIFICATION_ID)
         } catch (_: SecurityException) {
             clear()
             return
@@ -253,6 +260,12 @@ class LiveTimer(private val context: Context, private val c: AppContainer) {
         val next = minOf(now + 5 * 60_000, s.end)
         alarms.set(AlarmManager.RTC, next, intent(s.token, "tick"))
     }
+
+    internal fun canAutoStartLessons(): Boolean =
+        Build.VERSION.SDK_INT >= 36 &&
+            Notifications.canPost(context) &&
+            manager.canPostPromotedNotifications() &&
+            manager.getNotificationChannel(CHANNEL)?.let { it.importance > NotificationManager.IMPORTANCE_MIN } != false
 
     fun diagnostics(): LiveDiagnostics {
         val n = manager.activeNotifications.firstOrNull { it.id == ID }?.notification

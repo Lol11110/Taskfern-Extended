@@ -1,6 +1,7 @@
 package com.riyadmondol2006.taskfern.university
 
 import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -65,5 +66,34 @@ class KnrtuHtmlTest {
         }
         val free = com.riyadmondol2006.taskfern.reminders.DayBriefing.build(date, zone, emptyList(), agenda)
         assertEquals(listOf(first.end to common.start), free.displayedFree(20))
+    }
+
+    @Test fun autoLiveOnlyStartsWithinTheScheduledClass() {
+        val date = LocalDate.of(2026, 12, 2)
+        val zone = ZoneId.of("Europe/Moscow")
+        val classes = KnrtuHtml.week(html(date.toString()), "861-912", date, 1).lessons
+            .filter { it.date == date && it.isActiveFor("1") }
+        val lesson = classes.first()
+        val start = date.atTime(lesson.start).atZone(zone).toInstant()
+        val end = date.atTime(lesson.end).atZone(zone).toInstant()
+
+        assertNull(classForAutomaticLiveAlert(classes, zone, start.minusSeconds(1), start))
+        assertEquals(lesson, classForAutomaticLiveAlert(classes, zone, start, start))
+        assertEquals(lesson, classForAutomaticLiveAlert(classes, zone, start.plusSeconds(60), start))
+        assertNull(classForAutomaticLiveAlert(classes, zone, end, start))
+        assertNull(classForAutomaticLiveAlert(classes, zone, start, start.minusSeconds(600)))
+    }
+
+    @Test fun autoLiveLeavesOverlappingClassesForManualSelection() {
+        val date = LocalDate.of(2026, 12, 2)
+        val zone = ZoneId.of("Europe/Moscow")
+        val lesson = KnrtuHtml.week(html(date.toString()), "861-912", date, 1).lessons
+            .first { it.date == date && it.isActiveFor("1") }
+        val start = date.atTime(lesson.start).atZone(zone).toInstant()
+        val overlap = lesson.copy(id = "overlap", start = lesson.start.plusMinutes(5))
+        val now = start.plusSeconds(360)
+
+        assertEquals(lesson, classForAutomaticLiveAlert(listOf(lesson), zone, now, null))
+        assertNull(classForAutomaticLiveAlert(listOf(lesson, overlap), zone, now, start))
     }
 }
