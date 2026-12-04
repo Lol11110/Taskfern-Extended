@@ -11,7 +11,7 @@ plugins {
 // ---------------------------------------------------------------------------------------------------------------------
 // Versioning (docs/RELEASING.md). CI passes TASKFERN_VERSION_CODE / TASKFERN_VERSION_NAME, computed once from the
 // release workflow's run number, so the APK, tag, release title and About screen all agree. Local builds need no CI
-// variables: they get versionCode 8 and versionName "2.1.5-dev".
+// variables: they get versionCode 9 and versionName "2.1.6".
 // ---------------------------------------------------------------------------------------------------------------------
 val maxVersionCode = 2_100_000_000 // Android's practical versionCode ceiling
 
@@ -22,13 +22,13 @@ fun versionOverride(gradleProperty: String, envVar: String): String? =
 val appVersionCode: Int = versionOverride("taskfern.versionCode", "TASKFERN_VERSION_CODE")?.let { raw ->
     raw.takeIf { Regex("[1-9][0-9]{0,9}").matches(it) }?.toLongOrNull()?.takeIf { it <= maxVersionCode }?.toInt()
         ?: throw GradleException("versionCode '$raw' must be an integer between 1 and $maxVersionCode")
-} ?: 8
+} ?: 9
 
 val appVersionName: String = versionOverride("taskfern.versionName", "TASKFERN_VERSION_NAME")?.also {
     if (!Regex("[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?").matches(it)) {
         throw GradleException("versionName '$it' must look like 1.2.3")
     }
-} ?: "2.1.5-dev"
+} ?: "2.1.6"
 
 tasks.register("printVersion") {
     group = "help"
@@ -132,13 +132,13 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "Taskfern Debug")
+            resValue("string", "app_name", "Taskfern Extended")
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            resValue("string", "app_name", "Taskfern")
+            resValue("string", "app_name", "Taskfern Extended")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }

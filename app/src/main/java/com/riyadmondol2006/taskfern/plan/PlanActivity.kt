@@ -1,5 +1,6 @@
 package com.riyadmondol2006.taskfern.plan
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -35,6 +36,14 @@ import java.time.temporal.TemporalAdjusters
 class PlanActivity : ComponentActivity() {
     private val container get() = (application as TaskfernApp).container
 
+    companion object {
+        private const val EXTRA_OPEN_PICKER = "open_plan_picker"
+        private val planMimeTypes = arrayOf("application/json", "text/plain", "application/octet-stream")
+
+        internal fun openPickerIntent(context: Context): Intent =
+            Intent(context, PlanActivity::class.java).putExtra(EXTRA_OPEN_PICKER, true)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val incoming = when (intent.action) {
@@ -46,14 +55,14 @@ class PlanActivity : ComponentActivity() {
             val prefs by container.settings.settings.collectAsState(initial = null)
             prefs?.let { s ->
                 TaskfernTheme(s.themeMode, s.dynamicColor, s.amoledBlack, s.accent, s.glass) {
-                    PlanScreen(incoming)
+                    PlanScreen(incoming, intent.getBooleanExtra(EXTRA_OPEN_PICKER, false))
                 }
             }
         }
     }
 
     @Composable
-    private fun PlanScreen(incoming: Uri?) {
+    private fun PlanScreen(incoming: Uri?, openPicker: Boolean) {
         val scope = rememberCoroutineScope()
         var preview by remember { mutableStateOf<PlanPreview?>(null) }
         var selected by remember { mutableStateOf(emptySet<String>()) }
@@ -88,6 +97,13 @@ class PlanActivity : ComponentActivity() {
         var consumed by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(incoming) { if (!consumed) incoming?.let(::open) }
         val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(::open) }
+        var pickerOpened by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(openPicker, incoming) {
+            if (openPicker && incoming == null && !pickerOpened) {
+                pickerOpened = true
+                pick.launch(planMimeTypes)
+            }
+        }
         val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
             if (uri != null) runJob {
                 val today = LocalDate.now()
@@ -131,7 +147,7 @@ class PlanActivity : ComponentActivity() {
                 item {
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (message.isNotEmpty()) Text(message)
-                    Button(onClick = { pick.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    Button(onClick = { pick.launch(planMimeTypes) },
                         enabled = !busy) { Text(stringResource(R.string.plan_import)) }
                 }
                 val current = preview

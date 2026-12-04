@@ -16,6 +16,7 @@ sealed interface Route {
     @Serializable data class RoutineDetail(val routineId: Long) : Route
     @Serializable data class RoutineEditor(val routineId: Long = 0) : Route
     @Serializable data object Settings : Route
+    @Serializable data object UniversitySetup : Route
     @Serializable data object Backup : Route
     @Serializable data object Templates : Route
     @Serializable data object Insights : Route

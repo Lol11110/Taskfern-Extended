@@ -77,6 +77,9 @@ interface TaskDao {
     @Query("$ROW_SELECT WHERE $OPEN AND $NOT_PAUSED AND $DAY_TASK AND (t.due_date BETWEEN :from AND :to OR t.planned_date BETWEEN :from AND :to) ORDER BY COALESCE(t.planned_date,t.due_date), t.due_time IS NULL, t.due_time, t.priority DESC, t.position, t.id")
     fun observeDueBetween(from: LocalDate, to: LocalDate): Flow<List<TaskRow>>
 
+    @Query("$ROW_SELECT WHERE $LIVE AND $NOT_PAUSED AND $DAY_TASK AND (t.due_date = :day OR t.planned_date = :day) ORDER BY t.due_time IS NULL, t.due_time, t.priority DESC, t.position, t.id")
+    fun observeCalendarDay(day: LocalDate): Flow<List<TaskRow>>
+
     @Query("$ROW_SELECT WHERE $LIVE AND t.is_completed = 1 AND t.completed_at >= :since ORDER BY t.completed_at DESC")
     fun observeCompletedSince(since: Long): Flow<List<TaskRow>>
 
@@ -104,7 +107,7 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     fun observeDetails(id: Long): Flow<TaskWithDetails?>
 
-    @Query("SELECT due_date, COUNT(*) AS count FROM tasks t WHERE $OPEN AND $NOT_PAUSED AND $DAY_TASK AND t.due_date BETWEEN :from AND :to GROUP BY t.due_date")
+    @Query("SELECT due_date, COUNT(*) AS count FROM tasks t WHERE $LIVE AND $NOT_PAUSED AND $DAY_TASK AND t.due_date BETWEEN :from AND :to GROUP BY t.due_date")
     fun observeDueCounts(from: LocalDate, to: LocalDate): Flow<List<DayCount>>
 
     @Query("SELECT * FROM tasks t WHERE $OPEN AND t.rec_frequency IS NOT NULL AND $NOT_PAUSED AND t.due_date IS NOT NULL AND t.due_date <= :to")

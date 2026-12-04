@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -54,6 +55,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.riyadmondol2006.taskfern.R
+import com.riyadmondol2006.taskfern.plan.PlanActivity
 import com.riyadmondol2006.taskfern.ui.calendar.CalendarScreen
 import com.riyadmondol2006.taskfern.ui.common.LocalSnackbarHost
 import com.riyadmondol2006.taskfern.ui.editor.TaskEditorScreen
@@ -77,6 +79,7 @@ import com.riyadmondol2006.taskfern.ui.theme.LocalGlass
 import com.riyadmondol2006.taskfern.ui.theme.TaskfernSnackbarHost
 import com.riyadmondol2006.taskfern.ui.today.TodayScreen
 import com.riyadmondol2006.taskfern.ui.update.UpdatePrompts
+import com.riyadmondol2006.taskfern.university.UniversitySetupScreen
 import kotlin.reflect.KClass
 
 private data class TopLevel(
@@ -149,9 +152,16 @@ fun handleDeepLink(uri: Uri, navigator: AppNavigator, switchTab: (Route) -> Unit
 }
 
 @Composable
-fun TaskfernAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
+fun TaskfernAppRoot(
+    pendingDeepLink: Uri?,
+    onDeepLinkHandled: () -> Unit,
+    showWelcome: Boolean,
+    onWelcomeDone: () -> Unit,
+) {
     val nav = rememberNavController()
+    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    var welcomeDismissed by rememberSaveable { mutableStateOf(false) }
     var quickAdd by rememberSaveable(stateSaver = QuickAddDefaults.Saver) { mutableStateOf<QuickAddDefaults?>(null) }
     val navigator = remember(nav) { NavControllerNavigator(nav) { quickAdd = it } }
 
@@ -241,8 +251,25 @@ fun TaskfernAppRoot(pendingDeepLink: Uri?, onDeepLinkHandled: () -> Unit) {
         quickAdd?.let { defaults ->
             QuickAddSheet(defaults = defaults, onDismiss = { quickAdd = null })
         }
-        // Update question and popup, above every screen.
-        UpdatePrompts()
+        if (showWelcome && !welcomeDismissed) {
+            fun finishWelcome() {
+                welcomeDismissed = true
+                onWelcomeDone()
+            }
+            WelcomeGuide(
+                onUniversity = {
+                    finishWelcome()
+                    nav.navigate(Route.UniversitySetup)
+                },
+                onImport = {
+                    finishWelcome()
+                    context.startActivity(PlanActivity.openPickerIntent(context))
+                },
+                onSkip = ::finishWelcome,
+            )
+        } else {
+            UpdatePrompts()
+        }
     }
 }
 
@@ -268,6 +295,7 @@ private fun TaskfernNavHost(nav: NavHostController, navigator: AppNavigator) {
         composable<Route.RoutineDetail> { RoutineDetailScreen(navigator, it.toRoute<Route.RoutineDetail>().routineId) }
         composable<Route.RoutineEditor> { RoutineEditorScreen(navigator, it.toRoute<Route.RoutineEditor>().routineId) }
         composable<Route.Settings> { SettingsScreen(navigator) }
+        composable<Route.UniversitySetup> { UniversitySetupScreen(navigator::back) }
         composable<Route.Backup> { BackupScreen(navigator) }
         composable<Route.Templates> { TemplatesScreen(navigator) }
         composable<Route.Insights> { InsightsScreen(navigator) }

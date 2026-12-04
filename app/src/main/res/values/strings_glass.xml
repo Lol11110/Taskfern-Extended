@@ -1,4 +1,9 @@
 <resources>
+  <string name="welcome_title">Set up your schedule</string>
+  <string name="welcome_description">Bring in your KNRTU timetable or import a Taskfern Plan JSON with your tasks. Your day view and calendar will show them together.</string>
+  <string name="welcome_university">Set up KNRTU timetable</string>
+  <string name="welcome_import">Import a JSON plan</string>
+  <string name="welcome_skip">Skip</string>
   <string name="glass_mode">AMOLED Glass</string>
   <string name="glass_profile">Graphics quality</string>
   <string name="glass_performance">Performance</string>

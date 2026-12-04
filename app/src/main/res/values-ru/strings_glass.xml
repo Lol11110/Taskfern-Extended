@@ -1,4 +1,9 @@
 <resources>
+  <string name="welcome_title">Настройте расписание</string>
+  <string name="welcome_description">Загрузите расписание КНИТУ или импортируйте задачи из JSON-файла Taskfern Plan. Задачи и пары будут видны в календаре и на экране «Сегодня».</string>
+  <string name="welcome_university">Настроить расписание КНИТУ</string>
+  <string name="welcome_import">Импортировать план JSON</string>
+  <string name="welcome_skip">Пропустить</string>
   <string name="glass_mode">AMOLED Glass</string>
   <string name="glass_profile">Качество графики</string>
   <string name="glass_performance">Быстро</string>

@@ -234,7 +234,8 @@ fun TodayScreen(nav: AppNavigator) {
                         style = MaterialTheme.typography.labelMedium, color = glass.secondary, modifier = Modifier.padding(horizontal = 8.dp))
                 } else SectionHeader(stringResource(R.string.today), count = state.dueToday.size.takeIf { it > 0 })
             }
-            if (state.dueToday.isEmpty() && state.overdue.isEmpty()) {
+            val hasCompleted = state.showCompleted && state.completedToday.isNotEmpty()
+            if (!hasCompleted && state.dueToday.isEmpty() && state.overdue.isEmpty()) {
                 item(key = "empty") {
                     if (glass.enabled) Text(stringResource(R.string.glass_no_tasks),
                         style = MaterialTheme.typography.bodySmall, color = glass.secondary,
@@ -244,7 +245,7 @@ fun TodayScreen(nav: AppNavigator) {
                         message = stringResource(if (state.completedToday.isEmpty()) R.string.today_empty_message else R.string.today_all_done_message),
                     )
                 }
-            } else if (state.dueToday.isEmpty()) {
+            } else if (!hasCompleted && state.dueToday.isEmpty()) {
                 item(key = "today-none") {
                     Text(
                         stringResource(R.string.today_nothing_else),
@@ -255,6 +256,12 @@ fun TodayScreen(nav: AppNavigator) {
                 }
             }
             items(state.dueToday, key = { "t${it.task.id}" }, contentType = { "task" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
+
+            if (state.showCompleted) {
+                items(state.completedToday, key = { "done${it.task.id}" }, contentType = { "task" }) { row ->
+                    TodayTask(row, vm, nav, selection, 0)
+                }
+            }
 
             if (state.routines.isNotEmpty()) {
                 item(key = "routines-h") {
@@ -294,32 +301,7 @@ fun TodayScreen(nav: AppNavigator) {
                 items(state.important, key = { "i${it.task.id}" }, contentType = { "task" }) { row -> TodayTask(row, vm, nav, selection, streaks[row.task.id]?.current ?: 0) }
             }
 
-            if (state.showCompleted && state.completedToday.isNotEmpty()) {
-                item(key = "done-h") {
-                    var expanded by rememberSaveable { mutableStateOf(false) }
-                    Column(Modifier.animateContentSize()) {
-                        SectionHeader(
-                            stringResource(R.string.today_completed_today), count = state.completedToday.size,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            trailing = {
-                                IconButton(onClick = { expanded = !expanded }) {
-                                    Icon(
-                                        if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                        stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
-                                    )
-                                }
-                            },
-                        )
-                        AnimatedVisibility(expanded) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                state.completedToday.forEach { row ->
-                                    TaskItem(row, onToggle = { vm.toggle(row) }, onClick = { nav.openTask(row.task.id) }, subtasks = vm)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+
         }
     }
 }

@@ -160,7 +160,7 @@ class CalendarViewModel(tasks: TaskRepository, settings: SettingsRepository,
     }.flowOn(Dispatchers.Default)
 
     private val dayRows = selected.flatMapLatest { day ->
-        tasks.observeDueBetween(day, day).map { day to it }
+        tasks.observeCalendarDay(day).map { day to it }
     }
 
     val state: StateFlow<CalendarState> = combine(month, selected, weekStartsMonday, grid, dayRows) { m, day, monday, cells, (loadedDay, rows) ->

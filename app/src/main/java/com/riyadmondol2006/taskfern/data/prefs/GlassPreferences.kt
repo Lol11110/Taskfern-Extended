@@ -7,7 +7,7 @@ enum class GlassQuality { PERFORMANCE, BALANCED, QUALITY }
 
 @Serializable
 data class GlassPreferences(
-    val enabled: Boolean = false,
+    val enabled: Boolean = true,
     val quality: GlassQuality = GlassQuality.BALANCED,
     val effect: Int = 65,
     val blur: Int = 50,

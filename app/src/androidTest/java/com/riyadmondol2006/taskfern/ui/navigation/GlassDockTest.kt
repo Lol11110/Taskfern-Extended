@@ -17,6 +17,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.riyadmondol2006.taskfern.data.prefs.GlassPreferences
@@ -66,6 +68,7 @@ class GlassDockTest {
         }
         val undo = compose.onNodeWithText("Undo")
         assertTrue(undo.getUnclippedBoundsInRoot().bottom < today.getUnclippedBoundsInRoot().top)
-        undo.performClick().assertDoesNotExist()
+        undo.performTouchInput { click() }
+        undo.assertDoesNotExist()
     }
 }

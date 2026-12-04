@@ -72,6 +72,7 @@ class TaskRepository(
 
     fun observeOpenRows(): Flow<List<TaskRow>> = dao.observeOpenRows()
     fun observeDueOnOrBefore(day: LocalDate) = dao.observeDueOnOrBefore(day)
+    fun observeCalendarDay(day: LocalDate) = dao.observeCalendarDay(day)
     fun observeDueBetween(from: LocalDate, to: LocalDate) = dao.observeDueBetween(from, to)
     fun observeCompletedSince(since: Long) = dao.observeCompletedSince(since)
     fun observeCompleted(limit: Int = 500) = dao.observeCompleted(limit)

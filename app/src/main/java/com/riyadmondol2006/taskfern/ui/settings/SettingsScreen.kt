@@ -37,7 +37,6 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CurrencyExchange
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
@@ -49,7 +48,6 @@ import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.ViewAgenda
-import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.AlarmAdd
@@ -97,7 +95,6 @@ import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.AddToHomeScreen
 import com.riyadmondol2006.taskfern.data.prefs.Accent
 import com.riyadmondol2006.taskfern.data.prefs.SettingsRepository
-import com.riyadmondol2006.taskfern.data.prefs.ThemeMode
 import com.riyadmondol2006.taskfern.reminders.Notifications
 import com.riyadmondol2006.taskfern.ui.common.Formatters
 import com.riyadmondol2006.taskfern.ui.common.LocalSnackbarHost
@@ -122,10 +119,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         c.appScope.launch { c.settings.block() }
     }
 
-    fun setThemeMode(mode: ThemeMode) = write { setThemeMode(mode) }
     fun setGlass(change: (com.riyadmondol2006.taskfern.data.prefs.GlassPreferences) -> com.riyadmondol2006.taskfern.data.prefs.GlassPreferences) = write { setGlass(change) }
-    fun setAmoledBlack(value: Boolean) = write { setAmoledBlack(value) }
-    fun setDynamicColor(value: Boolean) = write { setDynamicColor(value) }
     fun setAccent(accent: Accent) = write { setAccent(accent) }
     fun setUserName(name: String) = write { setUserName(name) }
     fun setAutoReminder(value: Boolean) = write { setAutoReminder(value) }
@@ -234,7 +228,7 @@ fun SettingsScreen(nav: AppNavigator) {
     SettingsScaffold(title = stringResource(R.string.nav_settings), onBack = nav::back) { padding ->
         val s = settings ?: return@SettingsScaffold
         val dynamicAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        val dynamicOn = dynamicAvailable && s.dynamicColor
+        val dynamicOn = dynamicAvailable && s.glass.systemAccent
         LazyColumn(Modifier.fillMaxSize().glassScrollSource(), contentPadding = padding) {
             item { com.riyadmondol2006.taskfern.university.UniversitySettings(s) }
             item { com.riyadmondol2006.taskfern.university.SubjectBrowser(nav) }
@@ -243,51 +237,6 @@ fun SettingsScreen(nav: AppNavigator) {
             item {
                 SettingsGroup(stringResource(R.string.settings_section_appearance)) {
                     GlassSettings(s.glass, vm::setGlass)
-                    Text(
-                        stringResource(R.string.settings_theme),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    )
-                    val modes = listOf(
-                        ThemeMode.SYSTEM to R.string.settings_theme_system,
-                        ThemeMode.LIGHT to R.string.settings_theme_light,
-                        ThemeMode.DARK to R.string.settings_theme_dark,
-                    )
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        modes.forEachIndexed { i, (mode, label) ->
-                            SegmentedButton(
-                                selected = s.themeMode == mode,
-                                onClick = { vm.setThemeMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                            ) { Text(stringResource(label)) }
-                        }
-                    }
-                    SettingsSwitch(
-                        title = stringResource(R.string.settings_amoled),
-                        summary = stringResource(
-                            if (s.themeMode == ThemeMode.LIGHT) R.string.settings_amoled_light_hint else R.string.settings_amoled_summary,
-                        ),
-                        icon = Icons.Outlined.DarkMode,
-                        checked = s.amoledBlack,
-                        enabled = s.themeMode != ThemeMode.LIGHT,
-                        onCheckedChange = vm::setAmoledBlack,
-                    )
-                    if (dynamicAvailable) {
-                        SettingsSwitch(
-                            title = stringResource(R.string.settings_dynamic_color),
-                            summary = stringResource(R.string.settings_dynamic_color_summary),
-                            icon = Icons.Outlined.Wallpaper,
-                            checked = s.dynamicColor,
-                            onCheckedChange = vm::setDynamicColor,
-                        )
-                    } else {
-                        SettingsItem(
-                            title = stringResource(R.string.settings_dynamic_color),
-                            summary = stringResource(R.string.settings_dynamic_color_unavailable),
-                            icon = Icons.Outlined.Wallpaper,
-                            enabled = false,
-                        )
-                    }
                     SettingsItem(
                         title = stringResource(R.string.settings_accent),
                         summary = stringResource(if (dynamicOn) R.string.settings_accent_dynamic_hint else R.string.settings_accent_summary),

@@ -47,11 +47,6 @@ internal fun GlassNavigationLayout(
     androidx.compose.material3.Scaffold(
         contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = {
-            Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                snackbarHost()
-            }
-        },
         bottomBar = {
             if (tabs.isNotEmpty()) Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 10.dp, end = 10.dp, top = 5.dp)) {
@@ -104,6 +99,11 @@ internal fun GlassNavigationLayout(
                 LocalGlassScrollBackdrop provides backdrop,
                 content = content,
             )
+            Box(Modifier.align(Alignment.BottomCenter)
+                .padding(bottom = if (contentUnderDock) dockHeight else 0.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                snackbarHost()
+            }
         }
     }
 }

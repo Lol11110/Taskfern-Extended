@@ -309,18 +309,38 @@ fun TaskItem(
     }
     val state = rememberSwipeToDismissBoxState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var pending by rememberSaveable(t.id) { mutableStateOf<SwipeToDismissBoxValue?>(null) }
+    pending?.let { direction ->
+        val deleting = direction == SwipeToDismissBoxValue.EndToStart
+        val label = stringResource(when {
+            deleting -> R.string.action_delete
+            t.isCompleted -> R.string.action_reopen
+            else -> R.string.action_complete
+        })
+        ConfirmDialog(
+            title = label,
+            message = t.title,
+            confirmLabel = label,
+            destructive = deleting,
+            onDismiss = { pending = null },
+            onConfirm = {
+                pending = null
+                if (deleting) onSwipeDelete?.invoke() else onSwipeComplete?.invoke()
+            },
+        )
+    }
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
         enableDismissFromStartToEnd = onSwipeComplete != null,
         enableDismissFromEndToStart = onSwipeDelete != null,
         onDismiss = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.StartToEnd -> onSwipeComplete?.invoke()
-                SwipeToDismissBoxValue.EndToStart -> onSwipeDelete?.invoke()
-                else -> {}
+            if (value != SwipeToDismissBoxValue.Settled) {
+                scope.launch {
+                    state.reset()
+                    pending = value
+                }
             }
-            scope.launch { state.reset() }
         },
         backgroundContent = {
             val dir = state.dismissDirection

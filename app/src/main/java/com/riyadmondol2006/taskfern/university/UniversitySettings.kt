@@ -15,6 +15,9 @@ import androidx.work.WorkManager
 import com.riyadmondol2006.taskfern.R
 import com.riyadmondol2006.taskfern.TaskfernApp
 import com.riyadmondol2006.taskfern.data.prefs.Settings
+import com.riyadmondol2006.taskfern.ui.settings.SettingsScaffold
+import com.riyadmondol2006.taskfern.ui.theme.glassScrollForm
+import androidx.compose.foundation.rememberScrollState
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -23,13 +26,24 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun UniversitySettings(s: Settings) {
+internal fun UniversitySetupScreen(onBack: () -> Unit) {
+    val app = LocalContext.current.applicationContext as TaskfernApp
+    val settings by app.container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    SettingsScaffold(title = stringResource(R.string.uni_title), onBack = onBack) { padding ->
+        Column(Modifier.fillMaxSize().glassScrollForm(rememberScrollState(), padding)) {
+            settings?.let { UniversitySettings(it, initiallyExpanded = true) }
+        }
+    }
+}
+
+@Composable
+fun UniversitySettings(s: Settings, initiallyExpanded: Boolean = false) {
     val context = LocalContext.current
     val c = (context.applicationContext as TaskfernApp).container
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val scope = rememberCoroutineScope()
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.uni_title)) }
+        if (!initiallyExpanded) TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.uni_title)) }
         if (!expanded) return@Column
         val rows by remember(s.universityGroup) { c.university.period(LocalDate.of(1,1,1), LocalDate.of(9999,12,31)) }
             .collectAsStateWithLifecycle(initialValue = emptyList())
@@ -51,21 +65,23 @@ fun UniversitySettings(s: Settings) {
         Field(group, R.string.uni_group) { group = it }
         Field(faculty, R.string.uni_faculty) { faculty = it }
         Field(subgroup, R.string.uni_subgroup) { subgroup = it }
-        com.riyadmondol2006.taskfern.ui.settings.SettingsSwitch(stringResource(R.string.uni_show_others), showOthers, { showOthers = it })
-        com.riyadmondol2006.taskfern.ui.settings.SettingsSwitch(stringResource(R.string.uni_dim_others), dimOthers, { dimOthers = it }, enabled = showOthers)
-        Field(minimumFree, R.string.uni_free_minimum) { minimumFree = it }
-        FlowRow {
-            listOf(0, 10, 15, 20, 30, 60).forEach { value ->
-                FilterChip(selected = minimumFree == value.toString(), onClick = { minimumFree = value.toString() },
-                    label = { Text(if (value == 0) stringResource(R.string.uni_free_all) else value.toString()) })
-                Spacer(Modifier.width(4.dp))
+        if (!initiallyExpanded) {
+            com.riyadmondol2006.taskfern.ui.settings.SettingsSwitch(stringResource(R.string.uni_show_others), showOthers, { showOthers = it })
+            com.riyadmondol2006.taskfern.ui.settings.SettingsSwitch(stringResource(R.string.uni_dim_others), dimOthers, { dimOthers = it }, enabled = showOthers)
+            Field(minimumFree, R.string.uni_free_minimum) { minimumFree = it }
+            FlowRow {
+                listOf(0, 10, 15, 20, 30, 60).forEach { value ->
+                    FilterChip(selected = minimumFree == value.toString(), onClick = { minimumFree = value.toString() },
+                        label = { Text(if (value == 0) stringResource(R.string.uni_free_all) else value.toString()) })
+                    Spacer(Modifier.width(4.dp))
+                }
             }
+            Field(zone, R.string.uni_zone) { zone = it }
+            Field(hours, R.string.uni_hours) { hours = it }
+            Field(minutes, R.string.uni_minutes) { minutes = it }
         }
-        Field(zone, R.string.uni_zone) { zone = it }
-        Field(hours, R.string.uni_hours) { hours = it }
-        Field(minutes, R.string.uni_minutes) { minutes = it }
         Row { Checkbox(auto, { auto = it }); Text(stringResource(R.string.uni_auto)) }
-        Row {
+        if (!initiallyExpanded) Row {
             listOf(0xff6750a4.toInt(), 0xff006b58.toInt(), 0xff9b4600.toInt()).forEachIndexed { index, value ->
                 TextButton(onClick = { color = value }) {
                     Text((if (color == value) "✓ " else "") + androidx.compose.ui.res.stringArrayResource(R.array.uni_colors)[index], color = Color(value))

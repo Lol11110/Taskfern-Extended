@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- app_name comes from the build type (resValue) so debug builds are distinguishable. -->
+    <!-- app_name is provided by Gradle for both build types. -->
     <string name="app_tagline">Offline to-do list, daily planner &amp; reminders</string>
 
     <!-- Days -->

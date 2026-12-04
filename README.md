@@ -2,7 +2,7 @@
 
 Taskfern Extended — форк [Taskfern](https://github.com/riyadmondol2006/Taskfern) от riyadmondol2006. Оригинал — офлайн-планировщик для Android с задачами и подзадачами, напоминаниями, календарём, покупками, привычками и виджетами.
 
-[Скачать APK 2.1.5](https://github.com/Lol11110/Taskfern-Extended/releases/download/taskfern-extended-2.1.5/Taskfern-Extended-2.1.5-debug.apk) · [Релиз и SHA-256](https://github.com/Lol11110/Taskfern-Extended/releases/tag/taskfern-extended-2.1.5)
+[Скачать APK 2.1.6](https://github.com/Lol11110/Taskfern-Extended/releases/download/taskfern-extended-2.1.6/Taskfern-Extended-2.1.6-debug.apk) · [Релиз и SHA-256](https://github.com/Lol11110/Taskfern-Extended/releases/tag/taskfern-extended-2.1.6)
 
 ## Что добавили в Extended
 
@@ -25,6 +25,6 @@ Taskfern Extended — форк [Taskfern](https://github.com/riyadmondol2006/Tas
 
 ## Установка
 
-APK 2.1.5 — отладочная сборка для Android 8 и новее. Она устанавливается рядом с оригинальным Taskfern и отображается как **Taskfern Debug**. Обновление поверх существующей отладочной сборки требует совпадения подписи. [Сборка из исходников и установка через ADB](docs/BUILD_AND_INSTALL.md)
+APK 2.1.6 — отладочная сборка для Android 8 и новее. Она устанавливается рядом с оригинальным Taskfern и отображается как **Taskfern Extended**. Обновление поверх существующей отладочной сборки требует совпадения подписи. [Сборка из исходников и установка через ADB](docs/BUILD_AND_INSTALL.md)
 
 [Хронология версий](CHANGELOG_EXTENDED.md) · [Формат Taskfern Plan](docs/PLAN_FORMAT.md) · [Лицензия MIT](LICENSE)

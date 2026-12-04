@@ -15,8 +15,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun GlassSettings(glass: GlassPreferences, update: ((GlassPreferences) -> GlassPreferences) -> Unit) {
-    SettingsSwitch(stringResource(R.string.glass_mode), glass.enabled, { enabled -> update { it.copy(enabled = enabled) } })
-    if (!glass.enabled) return
+    Text(stringResource(R.string.glass_mode), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     val options = listOf(
         GlassQuality.PERFORMANCE to stringResource(R.string.glass_performance),
         GlassQuality.BALANCED to stringResource(R.string.glass_balanced),

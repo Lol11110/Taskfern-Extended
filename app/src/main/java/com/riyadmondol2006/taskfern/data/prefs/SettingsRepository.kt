@@ -84,7 +84,6 @@ class SettingsRepository(private val context: Context) {
 
     private object Keys {
         val themeMode = stringPreferencesKey("theme_mode")
-        val glassEnabled = booleanPreferencesKey("glass_enabled")
         val glassQuality = stringPreferencesKey("glass_quality")
         val glassEffect = intPreferencesKey("glass_effect")
         val glassBlur = intPreferencesKey("glass_blur")
@@ -227,7 +226,6 @@ class SettingsRepository(private val context: Context) {
     private fun Preferences.glassPreferences(): GlassPreferences {
         val defaults = GlassPreferences()
         return GlassPreferences(
-            enabled = this[Keys.glassEnabled] ?: defaults.enabled,
             quality = this[Keys.glassQuality].let { value -> GlassQuality.entries.firstOrNull { it.name == value } } ?: defaults.quality,
             effect = this[Keys.glassEffect]?.coerceIn(0, 100) ?: defaults.effect,
             blur = this[Keys.glassBlur]?.coerceIn(0, 100) ?: defaults.blur,
@@ -240,7 +238,6 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setGlass(change: (GlassPreferences) -> GlassPreferences) = context.dataStore.edit { values ->
         val next = change(values.glassPreferences())
-        values[Keys.glassEnabled] = next.enabled
         values[Keys.glassQuality] = next.quality.name
         values[Keys.glassEffect] = next.effect.coerceIn(0, 100)
         values[Keys.glassBlur] = next.blur.coerceIn(0, 100)
