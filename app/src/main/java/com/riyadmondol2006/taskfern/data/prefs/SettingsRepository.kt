@@ -45,6 +45,7 @@ data class Settings(
     val universityGroup: String = "861-912",
     val universityFaculty: Int = 320,
     val universitySubgroup: String = "1",
+    val lessonNotes: Map<String, String> = emptyMap(),
     val wednesdayLanguageSubgroups: Map<String, String> = emptyMap(),
     val showOtherSubgroups: Boolean = true,
     val dimOtherSubgroups: Boolean = true,
@@ -81,6 +82,8 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 /** User preferences in DataStore. Every write is atomic; reads are a [Flow]. */
 class SettingsRepository(private val context: Context) {
+
+    private val lessonNotePrefix = "lesson_note/"
 
     private object Keys {
         val themeMode = stringPreferencesKey("theme_mode")
@@ -158,6 +161,11 @@ class SettingsRepository(private val context: Context) {
             universityGroup = p[Keys.universityGroup] ?: d.universityGroup,
             universityFaculty = p[Keys.universityFaculty] ?: d.universityFaculty,
             universitySubgroup = p[Keys.mainSubgroup] ?: p[Keys.universitySubgroup]?.takeUnless { it == "0" } ?: d.universitySubgroup,
+            lessonNotes = p.asMap().mapNotNull { (key, value) ->
+                if (key.name.startsWith(lessonNotePrefix) && value is String) {
+                    key.name.removePrefix(lessonNotePrefix) to value
+                } else null
+            }.toMap(),
             wednesdayLanguageSubgroups = p[Keys.wednesdayLanguageSubgroups].orEmpty().associate {
                 it.substringBeforeLast('=') to it.substringAfterLast('=')
             },
@@ -197,6 +205,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setLiveAutoLessons(enabled: Boolean) = context.dataStore.edit {
         it[Keys.liveAutoLessons] = enabled
+    }
+
+    internal suspend fun setLessonNote(lessonId: String, note: String) {
+        val key = stringPreferencesKey(lessonNotePrefix + lessonId)
+        context.dataStore.edit { preferences ->
+            val text = note.trim()
+            if (text.isEmpty()) preferences.remove(key) else preferences[key] = text
+        }
     }
 
     internal suspend fun setWednesdayLanguageSubgroup(key: String, subgroup: String?) = context.dataStore.edit {

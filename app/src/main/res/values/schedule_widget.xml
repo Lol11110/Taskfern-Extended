@@ -8,4 +8,6 @@
     <string name="schedule_preview_subject_0">Physics</string>
     <string name="schedule_preview_subject_1">Algebra and geometry</string>
     <string name="schedule_preview_subject_2">History</string>
+    <string name="schedule_widget_where_next">Where next?</string>
+    <string name="schedule_widget_in_minutes">in %1$d min</string>
 </resources>

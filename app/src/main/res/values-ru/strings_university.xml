@@ -44,4 +44,11 @@
   <string name="uni_ended">Завершено</string>
   <string name="uni_building">Корпус %1$s</string>
   <string name="uni_close">Закрыть</string>
+    <string name="uni_lesson_note_add">Добавить заметку</string>
+    <string name="uni_lesson_note_edit">Изменить заметку</string>
+    <string name="uni_lesson_note_label">Заметка</string>
+    <string name="uni_lesson_note_preview">Заметка: %1$s</string>
+    <string name="uni_lesson_note_delete">Удалить заметку</string>
+    <string name="uni_lesson_note_save">Сохранить</string>
+    <string name="uni_lesson_note_error">Не удалось сохранить заметку. Попробуйте ещё раз.</string>
 </resources>

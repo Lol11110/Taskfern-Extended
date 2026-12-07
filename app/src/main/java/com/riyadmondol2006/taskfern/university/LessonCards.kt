@@ -3,10 +3,13 @@ package com.riyadmondol2006.taskfern.university
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.School
@@ -253,6 +256,9 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
         "${stringResource(tag)} · ${lesson.subgroup.orEmpty()}"
     } else tag?.let { stringResource(it) }
     var details by rememberSaveable(lesson.id) { mutableStateOf(false) }
+    var editingNote by rememberSaveable(lesson.id) { mutableStateOf(false) }
+    val note = settings.lessonNotes[lesson.id].orEmpty()
+    val canEditNote = note.isNotEmpty() || (now < start && lesson.status == "scheduled")
     val progress by animateFloatAsState(
         if (running) ((now.epochSecond - start.epochSecond).toFloat() /
             (end.epochSecond - start.epochSecond).coerceAtLeast(1)).coerceIn(0f, 1f) else 0f,
@@ -295,20 +301,55 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().padding(11.dp, 5.dp).height(3.dp),
                     color = accent, trackColor = accent.copy(alpha = 0.16f), drawStopIndicator = {})
             } else if (running) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            if (note.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 8.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.tertiaryContainer,
+                    contentColor = colors.onTertiaryContainer,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.Notes, null, Modifier.size(18.dp))
+                        Text(
+                            stringResource(R.string.uni_lesson_note_preview, note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
     }
     val scope = rememberCoroutineScope()
-    if (details) AlertDialog(
+    if (editingNote) {
+        val repository = (context.applicationContext as TaskfernApp).container.settings
+        LessonNoteDialog(lesson, note, onDismiss = { editingNote = false }) {
+            repository.setLessonNote(lesson.id, it)
+        }
+    }
+    if (details && !editingNote) AlertDialog(
         onDismissRequest = { details = false },
         containerColor = glassModalColor(MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = Modifier.glassPlate(glass, glass.raised, glass.panelRadius),
         title = { Text(lesson.subject) },
         text = {
             GlassWindowBlur()
-            Text(listOfNotNull(
-                "${Formatters.time(context, lesson.start)}–${Formatters.time(context, lesson.end)}",
-                metadata.ifEmpty { null }, lesson.teacher, tagText,
-            ).joinToString("\n"))
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(listOfNotNull(
+                    "${Formatters.time(context, lesson.start)}–${Formatters.time(context, lesson.end)}",
+                    metadata.ifEmpty { null }, lesson.teacher, tagText,
+                ).joinToString("\n"))
+                if (note.isNotEmpty()) Text(stringResource(R.string.uni_lesson_note_preview, note))
+                if (canEditNote) TextButton(onClick = { editingNote = true }) {
+                    Text(stringResource(if (note.isEmpty()) R.string.uni_lesson_note_add else R.string.uni_lesson_note_edit))
+                }
+            }
         },
         confirmButton = {
             if (running && settings.liveEnabled && settings.liveLessons) {
@@ -322,5 +363,64 @@ private fun LessonCard(lesson: Lesson, settings: Settings, zone: ZoneId, now: In
         dismissButton = if (running && settings.liveEnabled && settings.liveLessons) ({
             TextButton(onClick = { details = false }) { Text(stringResource(R.string.uni_close)) }
         }) else null,
+    )
+}
+
+@Composable
+private fun LessonNoteDialog(lesson: Lesson, note: String, onDismiss: () -> Unit, onSave: suspend (String) -> Unit) {
+    val glass = LocalGlass.current
+    val scope = rememberCoroutineScope()
+    var draft by rememberSaveable(lesson.id) { mutableStateOf(note) }
+    var saving by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    fun save(text: String) {
+        saving = true
+        failed = false
+        scope.launch {
+            try {
+                onSave(text)
+                onDismiss()
+            } catch (_: java.io.IOException) {
+                failed = true
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        containerColor = glassModalColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier.glassPlate(glass, glass.raised, glass.panelRadius),
+        title = { Text(stringResource(if (note.isEmpty()) R.string.uni_lesson_note_add else R.string.uni_lesson_note_edit)) },
+        text = {
+            GlassWindowBlur()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(lesson.subject, style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = { Text(stringResource(R.string.uni_lesson_note_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 5,
+                    enabled = !saving,
+                    isError = failed,
+                    supportingText = if (failed) ({ Text(stringResource(R.string.uni_lesson_note_error)) }) else null,
+                )
+                if (note.isNotEmpty()) TextButton(onClick = { save("") }, enabled = !saving) {
+                    Text(stringResource(R.string.uni_lesson_note_delete))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { save(draft) }, enabled = !saving && draft.isNotBlank()) {
+                Text(stringResource(R.string.uni_lesson_note_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.uni_close)) }
+        },
     )
 }

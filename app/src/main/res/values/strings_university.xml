@@ -44,4 +44,11 @@
   <string name="uni_ended">Ended</string>
   <string name="uni_building">Building %1$s</string>
   <string name="uni_close">Close</string>
+    <string name="uni_lesson_note_add">Add note</string>
+    <string name="uni_lesson_note_edit">Edit note</string>
+    <string name="uni_lesson_note_label">Note</string>
+    <string name="uni_lesson_note_preview">Note: %1$s</string>
+    <string name="uni_lesson_note_delete">Delete note</string>
+    <string name="uni_lesson_note_save">Save</string>
+    <string name="uni_lesson_note_error">Could not save the note. Try again.</string>
 </resources>

@@ -8,4 +8,6 @@
     <string name="schedule_preview_subject_0">Физика</string>
     <string name="schedule_preview_subject_1">Алгебра и геометрия</string>
     <string name="schedule_preview_subject_2">История</string>
+    <string name="schedule_widget_where_next">Куда дальше?</string>
+    <string name="schedule_widget_in_minutes">через %1$d мин</string>
 </resources>
