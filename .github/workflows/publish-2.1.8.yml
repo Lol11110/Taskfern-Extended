@@ -1,0 +1,43 @@
+name: Publish Extended 2.1.8
+
+on:
+  schedule:
+    - cron: '0,17,37 8 8 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-extended-2.1.8
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Lol11110/Taskfern-Extended' && github.ref == 'refs/heads/extended'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify the draft and publish at the scheduled time
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases/472963829"
+          release="$(gh api "$endpoint")"
+          jq -e '
+            .tag_name == "taskfern-extended-2.1.8" and
+            .target_commitish == "f8fcbde08bdc9dd4c6086c8ef77ad451e28ece0f" and
+            ([.assets[] | select(.state == "uploaded") | .name] | sort) ==
+              ["SHA256SUMS", "Taskfern-Extended-2.1.8-debug.apk"]
+          ' <<< "$release" > /dev/null
+
+          date_msk="$(TZ=Europe/Moscow date +%F)"
+          hour_msk="$(TZ=Europe/Moscow date +%H)"
+          if [[ "$date_msk" != "2026-12-08" || "$hour_msk" < "11" ]]; then
+            echo "Draft verified. Publication is scheduled for December 8, 2026 at 11:00 MSK."
+            exit 0
+          fi
+
+          if jq -e '.draft' <<< "$release" > /dev/null; then
+            gh api --method PATCH "$endpoint" -F draft=false -f make_latest=true --jq .html_url
+          fi
