@@ -1,0 +1,11 @@
+<resources>
+    <string name="schedule_widget_name">Class schedule</string>
+    <string name="schedule_widget_desc">Current and upcoming classes</string>
+    <string name="schedule_widget_current">In progress</string>
+    <string name="schedule_widget_next">Next class</string>
+    <string name="schedule_widget_later">Coming up</string>
+    <string name="schedule_widget_empty">No upcoming classes</string>
+    <string name="schedule_preview_subject_0">Physics</string>
+    <string name="schedule_preview_subject_1">Algebra and geometry</string>
+    <string name="schedule_preview_subject_2">History</string>
+</resources>

@@ -282,6 +282,7 @@ object WidgetKind {
     const val TODAY = "today"
     const val QUICK_ADD = "quick_add"
     const val SHOPPING = "shopping"
+    const val SCHEDULE = "schedule"
     const val AGENDA = "agenda"
     const val ROUTINE = "routine"
 }

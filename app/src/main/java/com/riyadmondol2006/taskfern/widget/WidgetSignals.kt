@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
  */
 object WidgetSignals {
     val ALL_KINDS: Set<String> = setOf(
-        WidgetKind.TODAY, WidgetKind.QUICK_ADD, WidgetKind.SHOPPING, WidgetKind.AGENDA, WidgetKind.ROUTINE,
+        WidgetKind.TODAY, WidgetKind.QUICK_ADD, WidgetKind.SHOPPING, WidgetKind.AGENDA, WidgetKind.SCHEDULE, WidgetKind.ROUTINE,
     )
 
     private val versions: Map<String, MutableStateFlow<Long>> = ALL_KINDS.associateWith { MutableStateFlow(0L) }

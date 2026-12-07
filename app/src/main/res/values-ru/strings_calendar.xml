@@ -1,0 +1,8 @@
+<resources>
+    <plurals name="calendar_open_tasks">
+        <item quantity="one">%d задача</item>
+        <item quantity="few">%d задачи</item>
+        <item quantity="many">%d задач</item>
+        <item quantity="other">%d задачи</item>
+    </plurals>
+</resources>

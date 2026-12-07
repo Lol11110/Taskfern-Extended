@@ -17,6 +17,7 @@ object WidgetPinning {
         Entry(R.string.widget_today_label, R.string.widget_today_picker_description, TodayWidgetReceiver::class.java),
         Entry(R.string.widget_quick_add_label, R.string.widget_quick_add_picker_description, QuickAddWidgetReceiver::class.java),
         Entry(R.string.widget_shopping_label, R.string.widget_shopping_picker_description, ShoppingWidgetReceiver::class.java),
+        Entry(R.string.schedule_widget_name, R.string.schedule_widget_desc, ScheduleWidgetReceiver::class.java),
         Entry(R.string.widget_agenda_label, R.string.widget_agenda_picker_description, AgendaWidgetReceiver::class.java),
         Entry(R.string.widget_routine_label, R.string.widget_routine_picker_description, RoutineWidgetReceiver::class.java),
     )

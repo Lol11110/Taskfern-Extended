@@ -23,6 +23,7 @@ object WidgetCatalog {
         WidgetKind.TODAY -> TodayWidget()
         WidgetKind.QUICK_ADD -> QuickAddWidget()
         WidgetKind.SHOPPING -> ShoppingWidget()
+        WidgetKind.SCHEDULE -> ScheduleWidget()
         WidgetKind.AGENDA -> AgendaWidget()
         WidgetKind.ROUTINE -> RoutineWidget()
         else -> throw IllegalArgumentException("Unknown widget kind $kind")
@@ -32,6 +33,7 @@ object WidgetCatalog {
         WidgetKind.TODAY -> TodayWidgetReceiver::class.java
         WidgetKind.QUICK_ADD -> QuickAddWidgetReceiver::class.java
         WidgetKind.SHOPPING -> ShoppingWidgetReceiver::class.java
+        WidgetKind.SCHEDULE -> ScheduleWidgetReceiver::class.java
         WidgetKind.AGENDA -> AgendaWidgetReceiver::class.java
         WidgetKind.ROUTINE -> RoutineWidgetReceiver::class.java
         else -> throw IllegalArgumentException("Unknown widget kind $kind")

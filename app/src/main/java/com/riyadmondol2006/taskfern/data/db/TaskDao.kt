@@ -107,7 +107,16 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     fun observeDetails(id: Long): Flow<TaskWithDetails?>
 
-    @Query("SELECT due_date, COUNT(*) AS count FROM tasks t WHERE $LIVE AND $NOT_PAUSED AND $DAY_TASK AND t.due_date BETWEEN :from AND :to GROUP BY t.due_date")
+    @Query("""
+        SELECT day AS due_date, COUNT(*) AS count FROM (
+            SELECT t.due_date AS day FROM tasks t
+            WHERE $OPEN AND $NOT_PAUSED AND $DAY_TASK AND t.due_date BETWEEN :from AND :to
+            UNION ALL
+            SELECT t.planned_date AS day FROM tasks t
+            WHERE $OPEN AND $NOT_PAUSED AND $DAY_TASK AND t.planned_date BETWEEN :from AND :to
+              AND t.planned_date IS NOT t.due_date
+        ) GROUP BY day
+    """)
     fun observeDueCounts(from: LocalDate, to: LocalDate): Flow<List<DayCount>>
 
     @Query("SELECT * FROM tasks t WHERE $OPEN AND t.rec_frequency IS NOT NULL AND $NOT_PAUSED AND t.due_date IS NOT NULL AND t.due_date <= :to")

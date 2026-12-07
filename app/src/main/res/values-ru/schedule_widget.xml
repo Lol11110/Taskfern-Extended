@@ -1,0 +1,11 @@
+<resources>
+    <string name="schedule_widget_name">Расписание пар</string>
+    <string name="schedule_widget_desc">Текущая и ближайшие пары</string>
+    <string name="schedule_widget_current">Сейчас идёт</string>
+    <string name="schedule_widget_next">Следующая пара</string>
+    <string name="schedule_widget_later">Дальше</string>
+    <string name="schedule_widget_empty">Предстоящих пар нет</string>
+    <string name="schedule_preview_subject_0">Физика</string>
+    <string name="schedule_preview_subject_1">Алгебра и геометрия</string>
+    <string name="schedule_preview_subject_2">История</string>
+</resources>

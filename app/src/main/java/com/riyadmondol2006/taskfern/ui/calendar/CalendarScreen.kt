@@ -19,7 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -106,7 +112,9 @@ import java.time.temporal.TemporalAdjusters
 /** A repeating task's future occurrence shown on the calendar (not a real row until it comes due). */
 data class Projection(val task: TaskEntity, val date: LocalDate)
 
-data class DayMarks(val due: Int, val projected: Int)
+data class DayMarks(val due: Int, val projected: Int, val classes: Int = 0) {
+    val tasks get() = due + projected
+}
 
 data class CalendarState(
     val month: YearMonth = YearMonth.now(),
@@ -211,7 +219,7 @@ fun CalendarScreen(nav: AppNavigator) {
         val marks = state.marks.toMutableMap()
         for ((date, count) in classCounts) {
             val existing = marks[date] ?: DayMarks(0, 0)
-            marks[date] = existing.copy(due = existing.due + count)
+            marks[date] = existing.copy(classes = count)
         }
         state.copy(marks = marks)
     }
@@ -276,12 +284,16 @@ fun CalendarScreen(nav: AppNavigator) {
                 }
             }
             item(key = "day-h") {
-                SectionHeader(Formatters.longDate(state.selected), count = (state.dayRows.size + state.dayProjections.size + (classCounts[state.selected] ?: 0)).takeIf { it > 0 },
+                SectionHeader(Formatters.longDate(state.selected),
                     trailing = {
                         if (glass.enabled) GlassIconButton(onClick = { nav.quickAdd(dueDate = state.selected) }) {
                             Icon(Icons.Filled.Add, stringResource(R.string.calendar_add_on_day))
                         }
                     })
+                calendar.marks[state.selected]?.let { marks ->
+                    Text(daySummary(marks), Modifier.padding(horizontal = 8.dp),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (clashes.isNotEmpty()) item(key = "class-conflicts") {
                 Text(stringResource(R.string.uni_conflicts, clashes.joinToString(", ")), color = MaterialTheme.colorScheme.error)
@@ -393,6 +405,12 @@ private fun WeekStrip(state: CalendarState, onSelect: (LocalDate) -> Unit) {
 }
 
 @Composable
+private fun daySummary(marks: DayMarks): String = listOfNotNull(
+    if (marks.classes > 0) pluralStringResource(R.plurals.glass_class_count, marks.classes, marks.classes) else null,
+    if (marks.tasks > 0) pluralStringResource(R.plurals.calendar_open_tasks, marks.tasks, marks.tasks) else null,
+).joinToString(" · ")
+
+@Composable
 private fun DayCell(
     date: LocalDate,
     inMonth: Boolean,
@@ -404,16 +422,13 @@ private fun DayCell(
     tall: Boolean = false,
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val past = date.isBefore(LogicalDay.today())
-    val dueCount = marks?.due ?: 0
-    val dueText = pluralStringResource(R.plurals.calendar_tasks_due, dueCount, dueCount)
-    val repeatsText = stringResource(R.string.calendar_repeats_here)
+    val glass = LocalGlass.current
+    val summary = marks?.let { daySummary(it) }.orEmpty()
     val locale = currentLocale()
     val dateLabel = remember(date, locale) { Formatters.longDate(date) }
     val desc = buildString {
         append(dateLabel)
-        if (dueCount > 0) append(", ").append(dueText)
-        if ((marks?.projected ?: 0) > 0) append(", ").append(repeatsText)
+        if (summary.isNotEmpty()) append(", ").append(summary)
     }
     Box(
         modifier
@@ -438,12 +453,31 @@ private fun DayCell(
                 },
             )
             Spacer(Modifier.height(3.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(6.dp)) {
-                val due = marks?.due ?: 0
-                val dotColor = if (past) LocalTaskfernColors.current.overdue else primary
-                repeat(due.coerceAtMost(3)) { Box(Modifier.size(5.dp).clip(CircleShape).background(dotColor)) }
-                if ((marks?.projected ?: 0) > 0 && due < 3) {
-                    Box(Modifier.size(5.dp).clip(CircleShape).border(1.dp, primary, CircleShape))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.height(14.dp).layout { measurable, constraints ->
+                    val row = measurable.measure(constraints.copy(maxWidth = Constraints.Infinity))
+                    val width = constraints.constrainWidth(row.width)
+                    val scale = if (row.width > width) width.toFloat() / row.width else 1f
+                    layout(width, row.height) {
+                        row.placeWithLayer(0, 0) {
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    }
+                },
+            ) {
+                if (marks != null && marks.classes > 0) {
+                    val tint = if (glass.enabled) glass.activeText else LocalTaskfernColors.current.success
+                    Icon(Icons.Outlined.School, null, Modifier.size(11.dp), tint = tint)
+                    Text(marks.classes.toString(), color = tint, fontSize = 10.sp, lineHeight = 12.sp)
+                }
+                if (marks != null && marks.tasks > 0) {
+                    val tint = if (glass.enabled) androidx.compose.ui.graphics.Color(0xFFB4C7EE) else primary
+                    Icon(Icons.Outlined.Check, null, Modifier.size(10.dp), tint = tint)
+                    Text(marks.tasks.toString(), color = tint, fontSize = 10.sp, lineHeight = 12.sp)
                 }
             }
         }
